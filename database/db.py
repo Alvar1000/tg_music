@@ -175,6 +175,25 @@ async def init_db() -> None:
             PRIMARY KEY (user_id, play_date)
         );
 
+        CREATE TABLE IF NOT EXISTS detective_draws (
+            play_date TEXT PRIMARY KEY,
+            target TEXT NOT NULL,
+            catalog TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS detective_rounds (
+            user_id INTEGER NOT NULL,
+            play_date TEXT NOT NULL REFERENCES detective_draws(play_date),
+            deadline INTEGER NOT NULL,
+            guesses TEXT NOT NULL,
+            clue TEXT,
+            points INTEGER,
+            revision INTEGER NOT NULL,
+            PRIMARY KEY (user_id, play_date)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_detective_rounds_date ON detective_rounds(play_date);
+
         CREATE TABLE IF NOT EXISTS releases (
             id          INTEGER PRIMARY KEY AUTOINCREMENT,
             label       TEXT NOT NULL,
@@ -643,6 +662,88 @@ async def save_rockle_result(user_id: int, play_date: str, seconds: int) -> int:
     )
     existing = await get_rockle_result(user_id, play_date)
     return existing if existing is not None else seconds
+
+
+async def detective_draw(play_date: str) -> dict | None:
+    async with _db.execute(
+        "SELECT target, catalog FROM detective_draws WHERE play_date = ?", (play_date,)
+    ) as cur:
+        row = await cur.fetchone()
+    return {"target": row["target"], "catalog": json.loads(row["catalog"])} if row else None
+
+
+@_write
+async def save_detective_draw(play_date: str, target: str, catalog: dict) -> dict:
+    await _db.execute(
+        "INSERT OR IGNORE INTO detective_draws VALUES (?, ?, ?)",
+        (play_date, target, json.dumps(catalog, ensure_ascii=False)),
+    )
+    return await detective_draw(play_date)
+
+
+async def detective_round(user_id: int, play_date: str) -> dict | None:
+    async with _db.execute(
+        "SELECT deadline, guesses, clue, points, revision FROM detective_rounds "
+        "WHERE user_id = ? AND play_date = ?", (user_id, play_date)
+    ) as cur:
+        row = await cur.fetchone()
+    if row is None:
+        return None
+    result = dict(row)
+    result["guesses"] = json.loads(result["guesses"])
+    return result
+
+
+async def user_is_subscribed(user_id: int) -> bool:
+    async with _db.execute("SELECT is_subscribed FROM users WHERE user_id = ?", (user_id,)) as cur:
+        row = await cur.fetchone()
+    return bool(row and row["is_subscribed"])
+
+
+@_write
+async def save_detective_turn(
+    user_id: int, play_date: str, deadline: int, guesses: list[str],
+    clue: str | None, points: int | None, revision: int,
+) -> dict:
+    # Повтор запроса или параллельная вкладка не расходуют следующий ход.
+    await _db.execute(
+        """
+        INSERT INTO detective_rounds (user_id, play_date, deadline, guesses, clue, points, revision)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT (user_id, play_date) DO UPDATE SET
+            guesses = excluded.guesses,
+            clue = excluded.clue,
+            points = excluded.points,
+            revision = excluded.revision
+        WHERE detective_rounds.revision = excluded.revision - 1
+          AND detective_rounds.points IS NULL
+        """,
+        (user_id, play_date, deadline, json.dumps(guesses, ensure_ascii=False), clue, points, revision + 1),
+    )
+    return await detective_round(user_id, play_date)
+
+
+async def detective_standings(user_id: int, since: str, until: str, now: int, minimum: int) -> list[dict]:
+    async with _db.execute(
+        """
+        WITH totals AS (
+            SELECT r.user_id, u.username, COUNT(*) AS games,
+                   AVG(COALESCE(r.points, 0)) AS average
+            FROM detective_rounds r LEFT JOIN users u ON u.user_id = r.user_id
+            WHERE r.play_date BETWEEN ? AND ? AND (r.points IS NOT NULL OR r.deadline <= ?)
+            GROUP BY r.user_id
+        ), standings AS (
+            SELECT *, RANK() OVER (ORDER BY average DESC, games DESC) AS place
+            FROM totals WHERE games >= ?
+            UNION ALL
+            SELECT *, NULL AS place FROM totals WHERE user_id = ? AND games < ?
+        )
+        SELECT * FROM standings WHERE place <= 10 OR user_id = ?
+        ORDER BY place IS NULL, place, user_id
+        """,
+        (since, until, now, minimum, user_id, minimum, user_id),
+    ) as cur:
+        return [dict(row) for row in await cur.fetchall()]
 
 
 # ============ Релизы (для дашборда: отметки на графике трафика) ============

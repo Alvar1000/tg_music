@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2a1917">
+<title>Рок-детектив</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #fff7ed;
+    --muted: #e6cbbc;
+    --accent: #ffe0a0;
+    --line: #ffd8b12e;
+    --exact: #def1c9;
+    --close: #ffe0a0;
+    --far: #f4e4de;
+    font-family: system-ui, sans-serif;
+    background: #e8ddd2;
+    color: var(--ink);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: clamp(8px, 1.6vw, 22px); }
+  main {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    min-height: calc(100svh - 2 * clamp(8px, 1.6vw, 22px));
+    padding: clamp(18px, 5vw, 64px) clamp(10px, 4vw, 52px);
+    overflow: hidden;
+    border-radius: clamp(26px, 5vw, 64px);
+    background: #361d1d;
+    box-shadow: inset 0 1px 3px #ffedc31a, 0 8px 20px #431f1322;
+  }
+  main::before, main::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    z-index: -1;
+  }
+  main::before {
+    inset: -6%;
+    background:
+      radial-gradient(ellipse 51% 49% at 73% 1%, #fff29f 0%, #fbd368 28%, #f3a03ab8 58%, transparent 82%),
+      radial-gradient(ellipse 37% 45% at 106% 80%, #ffd774 8%, #f69a36 30%, #dd602e 53%, transparent 78%),
+      radial-gradient(ellipse 27% 26% at 28% 64%, #ffd171 0%, #e36532ba 45%, transparent 85%),
+      radial-gradient(ellipse 48% 44% at 1% -3%, #f8b550 2%, #cc502f 37%, transparent 80%),
+      radial-gradient(ellipse 42% 55% at 38% 84%, #241a1b 35%, #362023 69%, transparent 100%),
+      linear-gradient(138deg, #2b1b20 22%, #492520 45%, #a43f2a 66%, #281a1c 94%);
+    filter: blur(clamp(12px, 2.2vw, 34px));
+  }
+  main::after {
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(112deg, #fff0da0d 0 1px, transparent 1px 4px),
+      repeating-linear-gradient(29deg, #29130b24 0 1px, transparent 1px 5px);
+    opacity: .32;
+  }
+  .panel {
+    width: min(100%, 680px);
+    min-width: 0;
+    padding: clamp(14px, 4vw, 38px);
+    border: 1px solid #ffd5ae70;
+    border-bottom-color: #ffd08b9c;
+    border-radius: clamp(23px, 4.5vw, 46px);
+    background:
+      radial-gradient(ellipse at 5% 108%, #af4e2d55, transparent 62%),
+      linear-gradient(145deg, #4a2a24e8, #2b1b20f2 56%, #4a2926e8);
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
+    box-shadow: inset 0 1px 1px #fff3d336, inset 0 -1px 12px #ffb56b18,
+      0 26px 72px #27100e63, 0 4px 16px #38171147;
+  }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+  .identity { display: flex; align-items: center; gap: clamp(9px, 2vw, 16px); min-width: 0; }
+  .record {
+    flex: none;
+    width: clamp(28px, 6vw, 46px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1px solid #ffdc9c9c;
+    background:
+      radial-gradient(circle, #382020 0 5%, #ffe4a6 6% 20%, transparent 21%),
+      repeating-radial-gradient(circle, transparent 0 3px, #fed69853 4px 4.6px, transparent 5px 6px),
+      conic-gradient(from 35deg, #2f1b1d, #6a4232, #332022, #ae7147, #2f1b1d);
+    box-shadow: 0 0 18px #ffb94332, inset 0 0 5px #ffd79c36;
+  }
+  h1 { margin: 0; font-size: clamp(1.64rem, 5.8vw, 3.25rem); font-weight: 550; line-height: 1.06; letter-spacing: -.055em; }
+  h2, p { margin: 0; }
+  .intro { max-width: 48ch; margin: 15px 0 22px; color: var(--muted); font-size: .9rem; line-height: 1.55; }
+  .meters { display: flex; gap: 6px; align-items: stretch; font-variant-numeric: tabular-nums; }
+  .meter { min-width: 73px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 12px; background: #301b1b8c; }
+  .meter span { display: block; color: var(--muted); font-size: .69rem; }
+  .meter strong { font-size: 1.1rem; font-weight: 650; }
+  .controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .clue { display: flex; flex-wrap: wrap; gap: 8px; }
+  button, input, select { font: inherit; border-radius: 13px; padding: 9px 13px; min-height: 44px; }
+  button {
+    border: 1px solid var(--line);
+    background: linear-gradient(155deg, #674033, #492822);
+    box-shadow: inset 0 1px 0 #fff0cb13;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); filter: brightness(1.09); }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button:disabled, input:disabled, select:disabled { opacity: .55; cursor: default; }
+  .primary {
+    padding-inline: clamp(10px, 2.4vw, 22px);
+    border-color: #ffe4ae;
+    border-radius: 100px;
+    background: linear-gradient(155deg, #fff1c2, #ffc369 76%, #f5ad59);
+    box-shadow: inset 0 1px 0 #fff8dd, 0 4px 15px #ec914235;
+    color: #321c17;
+    font-weight: 720;
+  }
+  input, select { border: 1px solid var(--line); background: #2c191cea; color: var(--ink); }
+  input { width: 100%; min-width: 0; }
+  input::placeholder { color: #e1c1af; opacity: 1; }
+  .suggestions { display: grid; gap: 4px; max-height: 220px; overflow: auto; margin-top: 8px; }
+  .suggestions button { text-align: left; }
+  .suggestions:empty, .status:empty { display: none; }
+  .status { margin-top: 8px; font-size: .85rem; color: var(--muted); }
+  .board { margin: 23px 0 16px; }
+  .column-headings, .tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(3px, 1vw, 8px); }
+  .column-headings { color: var(--muted); font-size: clamp(.69rem, 2.7vw, .82rem); text-align: center; margin-bottom: 7px; }
+  ol { padding: 0; margin: 0; list-style: none; }
+  li + li, ol:not(:empty) + .tiles { margin-top: 11px; }
+  .band { display: block; font-size: .92rem; margin: 0 0 5px 2px; }
+  .tile {
+    display: grid;
+    place-items: center;
+    min-height: 48px;
+    padding: 4px 2px;
+    border-radius: clamp(8px, 2vw, 13px);
+    border: 1px solid var(--line);
+    text-align: center;
+    font-size: clamp(.61rem, 2.7vw, .84rem);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  .exact { background: #2c3e29; color: var(--exact); border-color: #819b68; }
+  .close { background: #573a26; color: var(--close); border-color: #ba8c51; }
+  .far { background: #423638; color: var(--far); border-color: #806a70; }
+  .empty { min-height: 53px; border-color: #efc4b24a; background: #2b191e75; box-shadow: inset 0 1px 5px #14090c31; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 13px; padding-bottom: 17px; color: var(--muted); font-size: .77rem; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: start;
+    gap: 8px;
+    border-top: 1px solid var(--line);
+    padding-top: 15px;
+  }
+  .actions button, .actions select { font-size: .83rem; }
+  #restart { border-radius: 100px; }
+  .clue-text { color: var(--accent); font-size: .87rem; margin-top: 10px; }
+  .result { margin: 14px 0 0; padding: 14px; border: 1px solid #e9a86d80; background: #4a2c24; border-radius: 16px; }
+  .result h2 { font-size: clamp(1.06rem, 3.7vw, 1.4rem); }
+  .result p { margin-top: 5px; color: var(--muted); font-size: .9rem; }
+  [hidden] { display: none !important; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (max-width: 390px) {
+    .controls button, .controls input { font-size: .87rem; }
+    .controls input { padding-inline: 9px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <section class="panel" aria-labelledby="title">
+    <header>
+      <div class="identity">
+        <span class="record" aria-hidden="true"></span>
+        <h1 id="title">Рок-детектив</h1>
+      </div>
+      <div class="meters">
+        <div class="meter"><span>Осталось</span><strong id="time">2:30</strong></div>
+        <div class="meter"><span>Попытки</span><strong id="attempts">0 / 8</strong></div>
+      </div>
+    </header>
+    <p class="intro">Угадай рок-группу. Таймер начнётся с первой попытки или улики.</p>
+    <form id="guess-form" autocomplete="off">
+      <label for="guess" class="visually-hidden">Название группы</label>
+      <div class="controls">
+        <input id="guess" type="search" placeholder="Название группы" aria-describedby="guess-status" aria-controls="suggestions">
+        <button id="submit" class="primary" type="submit">Проверить</button>
+      </div>
+      <div id="suggestions" class="suggestions" role="group" aria-label="Подходящие группы"></div>
+    </form>
+    <p id="guess-status" class="status" role="status"></p>
+    <div id="result" class="result" aria-live="polite" hidden>
+      <h2 id="result-title"></h2>
+      <p id="result-details"></p>
+    </div>
+    <div class="board">
+      <div id="column-headings" class="column-headings" aria-hidden="true"></div>
+      <ol id="guesses" aria-label="Проверенные группы"></ol>
+      <div id="empty" class="tiles" aria-hidden="true"></div>
+    </div>
+    <p class="legend">
+      <span><i class="exact"></i> Совпало</span>
+      <span><i class="close"></i> Близко</span>
+      <span><i class="far"></i> Далеко</span>
+      <span>↑↓ Больше или меньше</span>
+    </p>
+    <div class="actions">
+      <form id="clue-form" class="clue">
+        <label for="feature" class="visually-hidden">Какой признак открыть</label>
+        <select id="feature"></select>
+        <button id="clue" type="submit">Улика · 1 попытка</button>
+      </form>
+      <button id="restart" type="button">Новая группа</button>
+    </div>
+    <p id="clue-text" class="clue-text" role="status" hidden></p>
+  </section>
+</main>
+<script>
+  const countries = {
+    GB: ['Великобритания', 'UK', 'Европа'],
+    DE: ['Германия', 'DE', 'Европа'],
+    IE: ['Ирландия', 'IE', 'Европа'],
+    SE: ['Швеция', 'SE', 'Европа'],
+    US: ['США', 'США', 'Северная Америка'],
+    CA: ['Канада', 'CA', 'Северная Америка'],
+    AU: ['Австралия', 'AU', 'Океания'],
+  };
+  const genres = {
+    classic: ['классик-рок', 'рок'],
+    hard: ['хард-рок', 'рок'],
+    heavy: ['хэви', 'метал'],
+    thrash: ['трэш', 'метал'],
+    glam: ['глэм-метал', 'метал'],
+    punk: ['панк', 'панк'],
+    postpunk: ['постпанк', 'панк'],
+    grunge: ['гранж', 'альтернатива'],
+    alternative: ['альт-рок', 'альтернатива'],
+  };
+  // Для демо используем первый студийный альбом и один характерный состав группы.
+  const bands = [
+    ['AC/DC', 'AU', 1975, 'hard', 5, true, 'АСДС/Эй-Си Ди-Си'],
+    ['Aerosmith', 'US', 1973, 'hard', 5, false, 'Аэросмит'],
+    ['Black Sabbath', 'GB', 1970, 'heavy', 4, false, 'Блэк Саббат'],
+    ['Deep Purple', 'GB', 1968, 'hard', 5, true, 'Дип Пёрпл'],
+    ['Def Leppard', 'GB', 1980, 'hard', 5, true, 'Деф Леппард'],
+    ['Europe', 'SE', 1983, 'glam', 5, true, 'Европа/Юроп'],
+    ["Guns N’ Roses", 'US', 1987, 'hard', 5, true, 'Ганс-н-Роузес/Guns and Roses'],
+    ['Iron Maiden', 'GB', 1980, 'heavy', 5, true, 'Айрон Мейден/Айрон Мэйден/Мэйден'],
+    ['Judas Priest', 'GB', 1974, 'heavy', 5, true, 'Джудас Прист'],
+    ['Led Zeppelin', 'GB', 1969, 'hard', 4, false, 'Лед Зеппелин'],
+    ['Megadeth', 'US', 1985, 'thrash', 4, true, 'Мегадет'],
+    ['Metallica', 'US', 1983, 'thrash', 4, true, 'Металлика'],
+    ['Motörhead', 'GB', 1977, 'heavy', 3, false, 'Моторхед/Моторхэд'],
+    ['Mötley Crüe', 'US', 1981, 'glam', 4, true, 'Мотли Крю'],
+    ['Nirvana', 'US', 1989, 'grunge', 3, false, 'Нирвана'],
+    ['Pink Floyd', 'GB', 1967, 'classic', 4, false, 'Пинк Флойд'],
+    ['Pixies', 'US', 1988, 'alternative', 4, true, 'Пиксис'],
+    ['Queen', 'GB', 1973, 'classic', 4, true, 'Куин/Квин'],
+    ['Ramones', 'US', 1976, 'punk', 4, false, 'Рамонес/Рамонс'],
+    ['Rush', 'CA', 1974, 'classic', 3, true, 'Раш'],
+    ['Scorpions', 'DE', 1972, 'hard', 5, true, 'Скорпионс'],
+    ['The Clash', 'GB', 1977, 'punk', 4, false, 'Клэш/Клеш'],
+    ['The Cure', 'GB', 1979, 'postpunk', 5, true, 'Кьюр/Кюр'],
+    ['The Doors', 'US', 1967, 'classic', 4, false, 'Дорз'],
+    ['U2', 'IE', 1980, 'alternative', 4, true, 'Юту/Ю2'],
+    ['Van Halen', 'US', 1978, 'hard', 4, false, 'Ван Хален'],
+  ].map(([name, country, debut, genre, members, active, aliases]) => ({
+    name, country, debut, genre, members, active, aliases,
+  }));
+
+  for (const band of bands) {
+    band.searchTerms = [band.name, ...band.aliases.split('/')].map(normalize);
+  }
+
+  const fields = [
+    ['country', 'Страна'], ['debut', 'Дебют'], ['genre', 'Жанр'],
+    ['members', 'Состав'], ['active', 'Статус'],
+  ];
+  const grades = {exact: 'совпало', close: 'близко', far: 'далеко'};
+  const limit = 8;
+  const duration = 150;
+  const byId = id => document.getElementById(id);
+  const input = byId('guess');
+  const suggestions = byId('suggestions');
+  const status = byId('guess-status');
+  const rows = byId('guesses');
+  const feature = byId('feature');
+  let target, guessed, used, deadline, timer, finished, clueUsed;
+
+  function normalize(value) {
+    return value.toLowerCase().replaceAll('ё', 'е').normalize('NFD')
+      .replace(/\p{M}|[^\p{L}\p{N}]/gu, '');
+  }
+
+  function valueFor(band, key, short = false) {
+    const value = band[key];
+    switch (key) {
+      case 'country': return countries[value][short ? 1 : 0];
+      case 'genre': return genres[value][0];
+      case 'active': return value ? 'активна' : 'распалась';
+      case 'members': return value >= 5 ? '5+' : String(value);
+      default: return String(value);
+    }
+  }
+
+  function compare(band, key) {
+    const value = band[key];
+    const answer = target[key];
+    if (value === answer) return {grade: 'exact', arrow: ''};
+
+    const difference = answer - value;
+    let close = false;
+    switch (key) {
+      case 'country': close = countries[value][2] === countries[answer][2]; break;
+      case 'genre': close = genres[value][1] === genres[answer][1]; break;
+      case 'debut': close = Math.abs(difference) <= 5; break;
+      case 'members': close = Math.abs(difference) === 1; break;
+    }
+    const arrow = key === 'debut' || key === 'members' ? (difference > 0 ? ' ↑' : ' ↓') : '';
+    return {grade: close ? 'close' : 'far', arrow};
+  }
+
+  function showAttempts() {
+    byId('attempts').textContent = `${used} / ${limit}`;
+    byId('clue').disabled = finished || clueUsed || used >= limit - 1;
+    feature.disabled = byId('clue').disabled;
+  }
+
+  function remaining() {
+    return deadline ? Math.max(0, Math.ceil((deadline - performance.now()) / 1000)) : duration;
+  }
+
+  function showTime() {
+    const seconds = remaining();
+    byId('time').textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    if (seconds === 0 && !finished) finish('timeout');
+  }
+
+  function startClock() {
+    if (deadline) return;
+    deadline = performance.now() + duration * 1000;
+    timer = setInterval(showTime, 200);
+  }
+
+  function updateSuggestions() {
+    const query = normalize(input.value);
+    suggestions.replaceChildren();
+    status.textContent = '';
+    if (!query || finished) return;
+    const matches = bands.filter(band => !guessed.has(band) &&
+      band.searchTerms.some(term => term.includes(query)));
+    if (!matches.length) status.textContent = 'Нет подходящих групп среди оставшихся вариантов.';
+    for (const band of matches.slice(0, 6)) {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.textContent = band.name;
+      item.addEventListener('click', () => {
+        input.value = band.name;
+        suggestions.replaceChildren();
+        status.textContent = '';
+        input.focus();
+      });
+      suggestions.append(item);
+    }
+  }
+
+  function addGuess(band) {
+    const row = document.createElement('li');
+    const name = document.createElement('strong');
+    name.className = 'band';
+    name.textContent = band.name;
+    const tiles = document.createElement('div');
+    tiles.className = 'tiles';
+    for (const [key, label] of fields) {
+      const tile = document.createElement('span');
+      const {grade, arrow} = compare(band, key);
+      tile.className = `tile ${grade}`;
+      tile.textContent = valueFor(band, key, true) + arrow;
+      tile.setAttribute('aria-label', `${label}: ${valueFor(band, key)}${arrow}, ${grades[grade]}`);
+      tiles.append(tile);
+    }
+    row.append(name, tiles);
+    rows.append(row);
+  }
+
+  function finish(reason) {
+    finished = true;
+    clearInterval(timer);
+    input.disabled = true;
+    byId('submit').disabled = true;
+    suggestions.replaceChildren();
+    byId('empty').hidden = true;
+    showAttempts();
+    const won = reason === 'won';
+    const score = won ? limit + 1 - used : 0;
+    const title = won ? 'Угадано' : reason === 'timeout' ? 'Время вышло' : 'Попытки закончились';
+    byId('result-title').textContent = `${title} · ${target.name}`;
+    byId('result-details').textContent = `Очки: ${score} из ${limit}. Использовано попыток: ${used}.`;
+    byId('result').hidden = false;
+    byId('restart').focus();
+  }
+
+  function newRound(focus = false) {
+    clearInterval(timer);
+    const pool = bands.filter(band => band !== target);
+    target = pool[Math.floor(Math.random() * pool.length)];
+    guessed = new Set();
+    used = 0;
+    deadline = null;
+    finished = false;
+    clueUsed = false;
+    input.value = '';
+    input.disabled = false;
+    byId('submit').disabled = false;
+    byId('result').hidden = true;
+    byId('clue-text').hidden = true;
+    byId('empty').hidden = false;
+    feature.selectedIndex = 0;
+    rows.replaceChildren();
+    updateSuggestions();
+    showAttempts();
+    showTime();
+    if (focus) input.focus();
+  }
+
+  for (const [key, label] of fields) {
+    const heading = document.createElement('span');
+    heading.textContent = label;
+    byId('column-headings').append(heading);
+    feature.add(new Option(label, key));
+    const emptyTile = document.createElement('span');
+    emptyTile.className = 'tile empty';
+    byId('empty').append(emptyTile);
+  }
+
+  input.addEventListener('input', updateSuggestions);
+  byId('guess-form').addEventListener('submit', event => {
+    event.preventDefault();
+    showTime();
+    if (finished) return;
+    const query = normalize(input.value);
+    const band = bands.find(item => item.searchTerms.includes(query));
+    if (!band || guessed.has(band)) {
+      status.textContent = band ? 'Эта группа уже была в твоих попытках.' : 'Выбери группу из подсказок.';
+      return;
+    }
+    startClock();
+    guessed.add(band);
+    used++;
+    addGuess(band);
+    input.value = '';
+    updateSuggestions();
+    showAttempts();
+    if (band === target) finish('won');
+    else if (used === limit) finish('attempts');
+    else input.focus();
+  });
+
+  byId('clue-form').addEventListener('submit', event => {
+    event.preventDefault();
+    showTime();
+    if (finished || clueUsed || used >= limit - 1) return;
+    startClock();
+    clueUsed = true;
+    used++;
+    const [key, label] = fields.find(([field]) => field === feature.value);
+    const clue = byId('clue-text');
+    clue.textContent = `Улика · ${label}: ${valueFor(target, key)}`;
+    clue.hidden = false;
+    showAttempts();
+    input.focus();
+  });
+
+  byId('restart').addEventListener('click', () => newRound(true));
+  newRound();
+</script>
+</body>
+</html>

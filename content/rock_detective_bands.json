@@ -1,0 +1,32 @@
+{
+  "countries": {"GB":["Великобритания","UK","Европа"],"DE":["Германия","DE","Европа"],"IE":["Ирландия","IE","Европа"],"SE":["Швеция","SE","Европа"],"US":["США","США","Северная Америка"],"CA":["Канада","CA","Северная Америка"],"AU":["Австралия","AU","Океания"]},
+  "genres": {"classic":["классик-рок","рок"],"hard":["хард-рок","рок"],"heavy":["хэви","метал"],"thrash":["трэш","метал"],"glam":["глэм-метал","метал"],"punk":["панк","панк"],"postpunk":["постпанк","панк"],"grunge":["гранж","альтернатива"],"alternative":["альт-рок","альтернатива"]},
+  "bands": [
+    {"name":"AC/DC","country":"AU","debut":1975,"genre":"hard","members":5,"active":true,"aliases":"АСДС/Эй-Си Ди-Си"},
+    {"name":"Aerosmith","country":"US","debut":1973,"genre":"hard","members":5,"active":false,"aliases":"Аэросмит"},
+    {"name":"Black Sabbath","country":"GB","debut":1970,"genre":"heavy","members":4,"active":false,"aliases":"Блэк Саббат"},
+    {"name":"Deep Purple","country":"GB","debut":1968,"genre":"hard","members":5,"active":true,"aliases":"Дип Пёрпл"},
+    {"name":"Def Leppard","country":"GB","debut":1980,"genre":"hard","members":5,"active":true,"aliases":"Деф Леппард"},
+    {"name":"Europe","country":"SE","debut":1983,"genre":"glam","members":5,"active":true,"aliases":"Европа/Юроп"},
+    {"name":"Guns N’ Roses","country":"US","debut":1987,"genre":"hard","members":5,"active":true,"aliases":"Ганс-н-Роузес/Guns and Roses"},
+    {"name":"Iron Maiden","country":"GB","debut":1980,"genre":"heavy","members":5,"active":true,"aliases":"Айрон Мейден/Айрон Мэйден/Мэйден"},
+    {"name":"Judas Priest","country":"GB","debut":1974,"genre":"heavy","members":5,"active":true,"aliases":"Джудас Прист"},
+    {"name":"Led Zeppelin","country":"GB","debut":1969,"genre":"hard","members":4,"active":false,"aliases":"Лед Зеппелин"},
+    {"name":"Megadeth","country":"US","debut":1985,"genre":"thrash","members":4,"active":true,"aliases":"Мегадет"},
+    {"name":"Metallica","country":"US","debut":1983,"genre":"thrash","members":4,"active":true,"aliases":"Металлика"},
+    {"name":"Motörhead","country":"GB","debut":1977,"genre":"heavy","members":3,"active":false,"aliases":"Моторхед/Моторхэд"},
+    {"name":"Mötley Crüe","country":"US","debut":1981,"genre":"glam","members":4,"active":true,"aliases":"Мотли Крю"},
+    {"name":"Nirvana","country":"US","debut":1989,"genre":"grunge","members":3,"active":false,"aliases":"Нирвана"},
+    {"name":"Pink Floyd","country":"GB","debut":1967,"genre":"classic","members":4,"active":false,"aliases":"Пинк Флойд"},
+    {"name":"Pixies","country":"US","debut":1988,"genre":"alternative","members":4,"active":true,"aliases":"Пиксис"},
+    {"name":"Queen","country":"GB","debut":1973,"genre":"classic","members":4,"active":true,"aliases":"Куин/Квин"},
+    {"name":"Ramones","country":"US","debut":1976,"genre":"punk","members":4,"active":false,"aliases":"Рамонес/Рамонс"},
+    {"name":"Rush","country":"CA","debut":1974,"genre":"classic","members":3,"active":true,"aliases":"Раш"},
+    {"name":"Scorpions","country":"DE","debut":1972,"genre":"hard","members":5,"active":true,"aliases":"Скорпионс"},
+    {"name":"The Clash","country":"GB","debut":1977,"genre":"punk","members":4,"active":false,"aliases":"Клэш/Клеш"},
+    {"name":"The Cure","country":"GB","debut":1979,"genre":"postpunk","members":5,"active":true,"aliases":"Кьюр/Кюр"},
+    {"name":"The Doors","country":"US","debut":1967,"genre":"classic","members":4,"active":false,"aliases":"Дорз"},
+    {"name":"U2","country":"IE","debut":1980,"genre":"alternative","members":4,"active":true,"aliases":"Юту/Ю2"},
+    {"name":"Van Halen","country":"US","debut":1978,"genre":"hard","members":4,"active":false,"aliases":"Ван Хален"}
+  ]
+}

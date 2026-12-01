@@ -16,6 +16,7 @@ import dashboard
 import duel
 import history
 import quals
+import rock_detective
 import tournament
 import webapp_auth
 from database import db
@@ -95,6 +96,7 @@ def create_app(bot=None) -> web.Application:
     tournament.register_routes(app)
     quals.register_routes(app)
     history.register_routes(app)
+    rock_detective.register_routes(app)
     return app
 
 
