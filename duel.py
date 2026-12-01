@@ -95,6 +95,17 @@ async def bootstrap(request):
     return response(duel=state)
 
 
+async def practice(request):
+    rounds, _ = load_rounds()
+    try:
+        game = await db.daily_practice(request["duel_user"].id, rounds)
+    except ValueError as exc:
+        if str(exc) != "content_unavailable":
+            raise
+        raise DuelError(503, "content_unavailable", "Пока нет заданий для тренировки.") from exc
+    return response(duel=game)
+
+
 async def intro_audio(request):
     for track in intro_catalog():
         if track.get("id") == request.match_info["track"]:
@@ -236,6 +247,7 @@ async def result_service(app):
                         outcome = {"draw": "Ничья", "win": "Победа", "loss": "Поражение"}[game["outcome"]]
                         text = (f"🏁 Дуэль с @{escape(game['peer'])}: {outcome}. "
                                 f"{game['own']['points']} : {game['opponent']['points']}.")
+                        text += f" Рейтинг Эло: {game['rating_after']} ({game['rating_delta']:+d})."
                         if game["decided_by"] == "time":
                             text += f" Решило время: {game['own']['seconds']} и {game['opponent']['seconds']} с."
                         if game["reason"] == "timeout":
@@ -276,6 +288,7 @@ def register_routes(app, bot=None):
     app.router.add_get("/duel", page)
     app.router.add_get("/api/duel/bootstrap", bootstrap)
     app.router.add_get("/api/duel/rating", rating)
+    app.router.add_post("/api/duel/practice", practice)
     app.router.add_post("/api/duel/challenges", challenge)
     app.router.add_post(r"/api/duel/challenges/{id:[0-9]{1,18}}/cancel", cancel)
     app.router.add_get(r"/api/duel/duels/{id:[0-9]{1,18}}", game_request)

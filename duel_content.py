@@ -75,6 +75,8 @@ def load_rounds():
             continue
         covers[path.name] = {"artist": cover["key"], "album": cover["album"],
                              "prompt": "Кто записал этот альбом?", "image": f"/duel/covers/{index}"}
+        if cover.get("retired") is True:
+            covers[path.name]["retired"] = True
     chronology = config.load_content("duel_chronology.json", default={})
     years = {}
     if isinstance(chronology, dict) and isinstance(chronology.get("bands"), list):
@@ -92,7 +94,8 @@ def load_rounds():
         if track.get("artist") and track.get("title"):
             intros[track["id"]] = {"artist": track["artist_key"], "song": f"{track['artist']} — {track['title']}"}
     return {"detective": cards, "cover": covers, "intro": intros, "tale": _load_tales(artists, people),
-            "chronology": {"years": years, "min_gap": gap}}, artists
+            "chronology": {"years": years, "min_gap": gap,
+                           "retired_years": chronology.get("retired_years", {}) if isinstance(chronology, dict) else {}}}, artists
 
 
 def pick_chronology(pool, used_artists, seen):

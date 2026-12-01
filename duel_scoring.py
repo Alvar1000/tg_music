@@ -94,6 +94,7 @@ def season_ratings(matches):
         expected = 1 / (1 + 10 ** ((b["rating"] - a["rating"]) / 400))
         score = 0.5 if winner is None else int(winner == first)
         delta = floor(20 * (score - expected) + 0.5)
+        a["last_delta"], b["last_delta"] = delta, -delta
         a["rating"] += delta
         b["rating"] -= delta
     return players

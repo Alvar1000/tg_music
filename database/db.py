@@ -258,7 +258,8 @@ async def init_db() -> None:
     )
     async with _db.execute("PRAGMA table_info(duels)") as cur:
         columns = {r["name"] for r in await cur.fetchall()}
-    for name, kind in (("accepted_at", "INTEGER"), ("play_deadline", "INTEGER"), ("result_json", "TEXT")):
+    for name, kind in (("accepted_at", "INTEGER"), ("play_deadline", "INTEGER"), ("result_json", "TEXT"),
+                       ("practice_day", "TEXT")):
         if name not in columns:
             await _db.execute(f"ALTER TABLE duels ADD COLUMN {name} {kind}")
     async with _db.execute("PRAGMA table_info(duel_tasks)") as cur:
@@ -1391,10 +1392,38 @@ async def accept_duel(duel_id: int, opponent_id: int, rounds: dict) -> dict:
         raise ValueError("duel_not_found")
     if duel["status"] != "pending":
         return {"status": duel["status"], "started": False}
+    await _make_tasks(duel_id, rounds, duel["author_id"], opponent_id)
+    await _db.execute("UPDATE duels SET status='active', accepted_at=?, play_deadline=? WHERE id=?",
+                      (now, now + 86_400_000, duel_id))
+    return {"status": "active", "started": True, "author_id": duel["author_id"]}
+
+
+@_write
+async def daily_practice(user_id, rounds):
+    now = time.time_ns() // 1_000_000
+    day = datetime.fromtimestamp(now / 1000, timezone.utc).date().isoformat()
+    await _expire_pending(now)
+    # Двоеточие зарезервировано: request_id личного вызова его не принимает.
+    request_id = "practice:" + day
+    async with _db.execute("SELECT id FROM duels WHERE author_id=? AND request_id=?", (user_id, request_id)) as cur:
+        existing = await cur.fetchone()
+    if existing:
+        return await _game_view(existing["id"], user_id)
+    midnight = (now // 86_400_000 + 1) * 86_400_000
+    async with _db.execute(
+        "INSERT INTO duels(author_id,request_id,mode,status,practice_day,created_at,accepted_at,reply_deadline,play_deadline) "
+        "VALUES (?,?,'open','active',?,?,?,?,?)", (user_id, request_id, day, now, now, now, midnight),
+    ) as cur:
+        duel_id = cur.lastrowid
+    await _make_tasks(duel_id, rounds, user_id, None)
+    return await _game_view(duel_id, user_id)
+
+
+async def _make_tasks(duel_id, rounds, author_id, opponent_id):
     async with _db.execute(
         "SELECT t.round, t.source_key, MAX(a.shown_at) FROM duel_answers a JOIN duel_tasks t ON t.id=a.task_id "
         "WHERE a.user_id IN (?, ?) GROUP BY t.round, t.source_key",
-        (duel["author_id"], opponent_id),
+        (author_id, opponent_id),
     ) as cur:
         seen = {(kind, key): stamp for kind, key, stamp in await cur.fetchall()}
     tasks = []
@@ -1406,7 +1435,8 @@ async def accept_duel(duel_id: int, opponent_id: int, rounds: dict) -> dict:
                 used_artists.update(order)
             continue
         pool = rounds.get(kind, {})
-        keys = list(pool)
+        # Снятые обложки остаются доступны только в уже выданных заданиях.
+        keys = [key for key, card in pool.items() if not card.get("retired")]
         random.shuffle(keys)
         keys.sort(key=lambda key: seen.get((kind, key), -1))
         chosen = {}
@@ -1430,17 +1460,22 @@ async def accept_duel(duel_id: int, opponent_id: int, rounds: dict) -> dict:
     await _db.executemany(
         "INSERT INTO duel_tasks(duel_id, position, round, source_key, display_order) VALUES (?, ?, ?, ?, ?)", tasks,
     )
-    await _db.execute("UPDATE duels SET status='active', accepted_at=?, play_deadline=? WHERE id=?",
-                      (now, now + 86_400_000, duel_id))
-    return {"status": "active", "started": True, "author_id": duel["author_id"]}
+
+
+
+# Тренировка использует те же задания и ответы, но не занимает место в личных вызовах.
+_GAME_PLAYERS = """WITH players AS (
+    SELECT duel_id, user_id, nickname FROM duel_players WHERE duel_id=:id
+    UNION ALL SELECT id, author_id, NULL FROM duels WHERE id=:id AND practice_day IS NOT NULL
+) """
 
 
 async def _score_rows(duel_id):
     async with _db.execute(
-        "SELECT p.user_id, t.id AS task_id, t.round, t.position, a.shown_at, a.attempts, "
-        "a.points, a.elapsed_ms FROM duel_players p JOIN duel_tasks t ON t.duel_id=p.duel_id "
+        _GAME_PLAYERS + "SELECT p.user_id, t.id AS task_id, t.round, t.position, a.shown_at, a.attempts, "
+        "a.points, a.elapsed_ms FROM players p JOIN duel_tasks t ON t.duel_id=p.duel_id "
         "LEFT JOIN duel_answers a ON a.task_id=t.id AND a.user_id=p.user_id "
-        "WHERE p.duel_id=? ORDER BY t.position", (duel_id,),
+        "ORDER BY t.position", {"id": duel_id},
     ) as cur:
         return await cur.fetchall()
 
@@ -1462,6 +1497,12 @@ async def _settle_game(duel_id, now, expired=False):
         scores.setdefault(row["user_id"], []).append(TaskScore(
             row["points"], row["elapsed_ms"] or 0, len(json.loads(row["attempts"] or "[]")),
         ))
+    if len(scores) == 1:
+        tasks = next(iter(scores.values()))
+        if expired or all(t.points is not None for t in tasks):
+            await _close_game(duel_id, now, {"status": "finished", "reason": "timeout" if expired else "completed",
+                                             "points": sum(t.points or 0 for t in tasks)})
+        return
     result = calculate_result(scores, expired=expired)
     if result["status"] != "active":
         await _close_game(duel_id, now, result)
@@ -1469,10 +1510,10 @@ async def _settle_game(duel_id, now, expired=False):
 
 async def _player_game(duel_id, user_id):
     async with _db.execute(
-        "SELECT d.id, d.status, d.play_deadline, d.result_json, other.nickname AS peer, "
-        "other.user_id AS peer_id FROM duels d JOIN duel_players me ON me.duel_id=d.id "
-        "JOIN duel_players other ON other.duel_id=d.id AND other.role!=me.role "
-        "WHERE d.id=? AND me.user_id=?", (duel_id, user_id),
+        _GAME_PLAYERS + "SELECT d.id,d.status,d.closed_at,d.practice_day,d.result_json,other.nickname AS peer, "
+        "other.user_id AS peer_id FROM duels d JOIN players me ON me.duel_id=d.id "
+        "LEFT JOIN players other ON other.duel_id=d.id AND other.user_id!=me.user_id "
+        "WHERE d.id=:id AND me.user_id=:uid", {"id": duel_id, "uid": user_id},
     ) as cur:
         row = await cur.fetchone()
     if not row:
@@ -1483,10 +1524,18 @@ async def _player_game(duel_id, user_id):
 async def _game_view(duel_id, user_id):
     game = await _player_game(duel_id, user_id)
     view = {"id": duel_id, "status": game["status"], "peer": game["peer"]}
+    if game["practice_day"]:
+        view["practice"] = True
     if game["result_json"]:
         result = json.loads(game["result_json"])
         view["reason"] = result["reason"]
-        if result["status"] == "finished":
+        if result["status"] == "finished" and game["practice_day"]:
+            view["points"] = result["points"]
+        elif result["status"] == "finished":
+            _, players = await _season_players(datetime.fromtimestamp(game["closed_at"] / 1000, timezone.utc),
+                                              through=(game["closed_at"], duel_id))
+            view["rating_delta"] = players[user_id]["last_delta"]
+            view["rating_after"] = players[user_id]["rating"]
             view.update(own=result["players"][str(user_id)], opponent=result["players"][str(game["peer_id"])],
                         outcome="draw" if result["winner_id"] is None else
                         ("win" if result["winner_id"] == user_id else "loss"), decided_by=result["decided_by"])
@@ -1537,7 +1586,8 @@ async def play_duel_task(duel_id, user_id, task_id, rounds, artists, *, answer=N
     pool = rounds.get(kind, {})
     if kind == "chronology":
         order = json.loads(row["display_order"])
-        years = pool.get("years", {})
+        # Доигрываем уже выданные четвёрки, даже если группу убрали из новых розыгрышей.
+        years = pool.get("retired_years", {}) | pool.get("years", {})
         available = all(k in artists and k in years for k in order) and len({years[k] for k in order}) == 4
     else:
         card = pool.get(key)
@@ -1658,17 +1708,24 @@ async def finish_duel_result_message(duel_id, user_id, message_id, error):
                       "WHERE duel_id=? AND event_key=?", ("failed" if error else "sent",
                       time.time_ns() // 1_000_000, message_id, error, duel_id, f"result:{user_id}"))
 
-async def duel_rating(user_id):
-    season, start, end = season_at(datetime.now(timezone.utc))
+async def _season_players(at, through=None):
+    season, start, end = season_at(at)
+    cutoff = " AND (d.closed_at,d.id)<=(?,?)" if through else ""
+    bounds = (int(start.timestamp()) * 1000, int(end.timestamp()) * 1000)
     async with _db.execute(
         "SELECT a.user_id, a.nickname, b.user_id, b.nickname, d.result_json FROM duels d "
         "JOIN duel_players a ON a.duel_id=d.id AND a.role='author' "
         "JOIN duel_players b ON b.duel_id=d.id AND b.role='opponent' "
-        "WHERE d.status='finished' AND d.closed_at>=? AND d.closed_at<? ORDER BY d.closed_at, d.id",
-        (int(start.timestamp()) * 1000, int(end.timestamp()) * 1000),
+        f"WHERE d.status='finished' AND d.closed_at>=? AND d.closed_at<?{cutoff} ORDER BY d.closed_at, d.id",
+        bounds + (through or ()),
     ) as cur:
         players = season_ratings((a, an, b, bn, json.loads(result)["winner_id"])
                                  for a, an, b, bn, result in await cur.fetchall())
+    return season, players
+
+
+async def duel_rating(user_id):
+    season, players = await _season_players(datetime.now(timezone.utc))
     rows = sorted((p for p in players.values() if p["played"] >= 3),
                   key=lambda p: (p["rating"], p["wins"]), reverse=True)
     return {"season": season, "me": players.get(user_id, {"rating": 1500, "played": 0}), "rows": rows}

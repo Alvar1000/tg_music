@@ -3000,6 +3000,350 @@
           "title": "Kiss Asylum: архивный сюжет об интервью на MTV"
         }
       ]
+    },
+    {
+      "id": 235,
+      "ask": "band",
+      "answer": "radiohead",
+      "text": "В 2007 году эти британцы выложили новый альбом на своём сайте. В поле «цена» слушатель мог вписать любую сумму, даже ноль. Сайт уже собирались запускать, а музыканты всё ещё переспрашивали менеджера, точно ли он этого хочет.",
+      "reveal": "Radiohead. Предложить слушателям самим оценить In Rainbows придумал менеджер Крис Хаффорд.",
+      "sources": [
+        {
+          "title": "Том Йорк в Wired",
+          "url": "https://www.wired.com/2007/12/ff-yorke/"
+        }
+      ]
+    },
+    {
+      "id": 238,
+      "ask": "band",
+      "answer": "my_chemical_romance",
+      "text": "После терактов 11 сентября будущий фронтмен снова взял в руки гитару. О пережитом он написал Skylines and Turnstiles. Это была первая песня группы, в которой вместе с ним позже сыграл его младший брат.",
+      "reveal": "My Chemical Romance. Песню написал Джерард Уэй, а басистом стал его брат Майки.",
+      "tags": [
+        "death"
+      ],
+      "sources": [
+        {
+          "title": "Джерард Уэй о первой песне",
+          "url": "https://www.kerrang.com/gerard-way-how-we-wrote-skylines-and-turnstiles"
+        }
+      ]
+    },
+    {
+      "id": 241,
+      "ask": "band",
+      "answer": "green_day",
+      "text": "На «Вудстоке-94» эти панки обменялись со зрителями залпами грязи. Когда публика полезла на сцену, охранник принял за фаната и басиста группы. Музыкант сломал передние зубы, а на следующий день группе пришлось отменить концерт.",
+      "reveal": "Green Day. Басист Майк Дёрнт потом вспоминал, что концерт всё равно удался.",
+      "sources": [
+        {
+          "title": "Интервью группы, Los Angeles Times, 1994",
+          "url": "https://www.latimes.com/archives/la-xpm-1994-09-06-ca-35357-story.html"
+        }
+      ]
+    },
+    {
+      "id": 242,
+      "ask": "band",
+      "answer": "green_day",
+      "text": "К тридцатилетию своего альбома эти панки придумали пятнадцать способов его послушать. Чтобы включить Longview, нужно было нажать на дверной звонок. А песню Pulling Teeth, название которой переводится как «Вырывая зубы», записали на зубную щётку.",
+      "reveal": "Green Day. В юбилейном издании Dookie Demastered каждой песне достался свой носитель. Для Welcome to Paradise даже сделали картридж Game Boy.",
+      "sources": [
+        {
+          "title": "Каталог Dookie Demastered",
+          "url": "https://www.dookiedemastered.com/"
+        }
+      ]
+    },
+    {
+      "id": 246,
+      "ask": "band",
+      "answer": "rammstein",
+      "text": "На сцене у них огнемёты, а для обложки седьмого альбома хватило одной целой спички на белом фоне. У пластинки 2019 года даже нет названия. Открывает её песня Deutschland.",
+      "reveal": "Rammstein. Безымянный альбом со спичкой вышел в мае 2019 года.",
+      "sources": [
+        {
+          "title": "Официальная дискография",
+          "url": "https://www.rammstein.de/de/history/rammstein-albumnummer7/"
+        }
+      ]
+    },
+    {
+      "id": 248,
+      "ask": "band",
+      "answer": "system_of_a_down",
+      "text": "Пятнадцать лет у этой группы не выходило новых песен, а в ноябре 2020-го за один день вышли сразу две. Музыканты с армянскими корнями объединились в студии, чтобы собрать деньги для людей, пострадавших от войны в Нагорном Карабахе.",
+      "reveal": "System of a Down. Группа выпустила Protect the Land и Genocidal Humanoidz, а выручку направила в Armenia Fund.",
+      "sources": [
+        {
+          "title": "Танкян и Малакян в Apple Music",
+          "url": "https://www.youtube.com/watch?v=RmOtJ3Ic2FU"
+        }
+      ]
+    },
+    {
+      "id": 249,
+      "ask": "band",
+      "answer": "system_of_a_down",
+      "text": "Название их антивоенной песни выглядит как обычная приписка на приглашении на вечеринку, B.Y.O.B. Только последняя буква в их версии означает «бомбы». В 2006 году эта песня принесла группе «Грэмми».",
+      "reveal": "System of a Down. Название расшифровывается как Bring Your Own Bombs. Песня победила в категории «Лучшее хард-рок-исполнение».",
+      "sources": [
+        {
+          "title": "Архив премии «Грэмми»",
+          "url": "https://www.grammy.com/awards/categories/best-hard-rock-performance/2006/"
+        }
+      ]
+    },
+    {
+      "id": 239,
+      "ask": "band",
+      "answer": "my_chemical_romance",
+      "text": "В детстве бабушка учила Джерарда Уэя рисовать и играла с ним на пианино. После её смерти он посвятил ей песню. В клипе посреди похорон девушка в чёрно-красном платье поднимается из гроба и танцует между рядами церковных скамей.",
+      "reveal": "My Chemical Romance. Так Джерард Уэй простился с бабушкой в песне Helena.",
+      "tags": [
+        "death"
+      ],
+      "sources": [
+        {
+          "title": "Интервью Джерарда Уэя",
+          "url": "https://www.thedailybeast.com/gerard-way-reveals-how-my-chemical-romance-crafted-their-classic-emo-anthem-welcome-to-the-black-parade"
+        },
+        {
+          "title": "Официальный клип Helena",
+          "url": "https://www.youtube.com/watch?v=UCCyoocDxBA"
+        }
+      ],
+      "band_only": true
+    },
+    {
+      "id": 250,
+      "ask": "band",
+      "answer": "slipknot",
+      "text": "Мальчишкой он пришёл за кулисы в маске вокалиста любимой группы — отец привёл его познакомиться с музыкантами. Спустя годы этот фанат занял место их барабанщика, который, по его собственным словам, узнал об увольнении из электронного письма. Сам фанат отыграл с кумирами почти десять лет. Через два дня после концерта в Мексике ему позвонили и сказали, что он тоже уволен.",
+      "reveal": "Slipknot. Мальчишка в маске Кори Тейлора — Джей Вайнберг. В 2013 году письмо об увольнении получил его предшественник Джои Джордисон, а 5 ноября 2023-го раздался звонок Джею.",
+      "sources": [
+        {
+          "title": "Шорт «Батиной магнитолы»",
+          "url": "https://www.youtube.com/shorts/uOPNphbR2G0"
+        },
+        {
+          "title": "Интервью Джордисона",
+          "url": "https://www.loudersound.com/news/joey-jordison-i-didn-t-deserve-cowardly-slipknot-sacking"
+        },
+        {
+          "title": "Рассказ Вайнберга",
+          "url": "https://blabbermouth.net/news/jay-weinberg-says-he-was-heartbroken-and-blindsided-by-slipknots-decision-to-fire-him"
+        },
+        {
+          "title": "Джей Вайнберг и архивный кадр знакомства с группой",
+          "url": "https://www.loudersound.com/news/see-jay-weinberg-meet-slipknot-in-iowa-era-mask-when-he-was-a-kid"
+        }
+      ]
+    },
+    {
+      "id": 244,
+      "ask": "band",
+      "answer": "rammstein",
+      "text": "Эти немецкие музыканты отправили Дэвиду Линчу свой дебютный альбом в надежде, что он снимет им клип. Диск так понравился съёмочной группе «Шоссе в никуда», что музыканты прислали ещё семьдесят экземпляров. Сам Линч выбрал для фильма две песни с альбома — «Heirate mich» и ещё одну, названную в честь самой группы.",
+      "reveal": "Дэвид Линч выбрал для фильма «Шоссе в никуда» песни «Heirate mich» и «Rammstein». Обе вышли на дебютном альбоме Rammstein «Herzeleid».",
+      "sources": [
+        {
+          "title": "Официальная хроника группы",
+          "url": "https://www.rammstein.de/en/history/?article=247"
+        },
+        {
+          "title": "Тилль Линдеманн о письме Линчу, интервью MTV",
+          "url": "https://www.letsgoretro.pl/websites/kultura-rammstein/c/ketrii/e/rammstein/english/mtv1.htm"
+        },
+        {
+          "title": "Рассказ группы о семидесяти дисках, Lollipop Magazine",
+          "url": "https://lollipopmagazine.com/1998/04/rammstein-sehnsecht-interview/"
+        }
+      ]
+    },
+    {
+      "id": 251,
+      "ask": "band",
+      "answer": "deep_purple",
+      "text": "По дороге на концерт в Портсмут журналист спросил музыкантов, как они сочиняют песни. Гитарист тут же заиграл, певец начал импровизировать про машины, а басист придумал название, глядя на шоссе из окна автобуса. Позже эта песня открыла альбом «Machine Head».",
+      "reveal": "Deep Purple. По воспоминаниям Роджера Гловера, набросок «Highway Star» они, кажется, сыграли уже тем же вечером.",
+      "sources": [
+        {
+          "title": "The Quietus — интервью Роджера Гловера",
+          "url": "https://thequietus.com/interviews/deep-purple-interview/"
+        },
+        {
+          "title": "Rhino — открывающая песня альбома Machine Head",
+          "url": "https://www.rhino.com/article/march-1972-deep-purple-release-machine-head"
+        }
+      ]
+    },
+    {
+      "id": 253,
+      "ask": "band",
+      "answer": "def_leppard",
+      "text": "Шеффилдские рокеры записали три песни, в том числе «Getcha Rocks Off», за 148 фунтов 50 пенсов. На оставшиеся полтора фунта, по словам вокалиста, купили рыбу с картошкой и слушали свежие записи прямо за едой. Для первого тиража обложки склеивали вручную.",
+      "reveal": "Def Leppard. Джо Эллиотту с обложками помогала мама. Первую тысячу экземпляров мини-альбома раскупили за неделю.",
+      "sources": [
+        {
+          "title": "MusicRadar — история первого мини-альбома по воспоминаниям Джо Эллиотта",
+          "url": "https://www.musicradar.com/artists/the-studio-bill-came-to-gbp148-50-so-with-the-gbp1-50-in-change-we-all-bought-a-celebratory-bag-of-fish-and-chips-before-superstardom-and-multi-million-selling-albums-the-young-def-leppard-made-their-very-first-record-on-the-cheap"
+        }
+      ]
+    },
+    {
+      "id": 254,
+      "ask": "band",
+      "answer": "def_leppard",
+      "text": "В мае 1983 года третий альбом этих британских рокеров поднялся на второе место в США, сразу за «Thriller» Майкла Джексона. В родной Великобритании та же пластинка добралась только до 18-го места. На ней вышли «Photograph» и «Rock of Ages».",
+      "reveal": "Def Leppard. Это «Pyromania», выпущенный в январе 1983 года.",
+      "sources": [
+        {
+          "title": "Def Leppard — Pyromania, трек-лист и позиции в чартах",
+          "url": "https://defleppard.com/album/pyromania/"
+        },
+        {
+          "title": "Billboard — американский альбомный чарт от 28 мая 1983 года",
+          "url": "https://www.worldradiohistory.com/Archive-All-Music/Billboard/80s/1983/BB-1983-05-28.pdf#page=79"
+        }
+      ]
+    },
+    {
+      "id": 256,
+      "ask": "band",
+      "answer": "dire_straits",
+      "text": "В «Romeo and Juliet» вступление сыграли на акустической гитаре с металлическим корпусом и резонатором. Через несколько лет та же гитара оказалась на обложке другого альбома группы, паря в облаках.",
+      "reveal": "Dire Straits. На National Style O играл Марк Нопфлер. Гитару сфотографировали для обложки «Brothers in Arms».",
+      "sources": [
+        {
+          "title": "MusicRadar — гитара в Romeo and Juliet и на обложке Brothers in Arms",
+          "url": "https://www.musicradar.com/artists/playing-with-your-fingers-has-something-to-do-with-immediacy-and-soul-youre-absolutely-in-touch-with-whats-going-on-how-mark-knopfler-combined-sublime-fingerpicking-and-shakespearean-tragedy-in-a-dire-straits-classic"
+        }
+      ]
+    },
+    {
+      "id": 264,
+      "ask": "band",
+      "answer": "joy_division",
+      "text": "Для второго альбома эта манчестерская группа выбрала фотографию надгробия. Когда вокалист умер незадолго до релиза, дизайнер испугался, что снимок примут за попытку сыграть на трагедии. На встрече музыканты решили оставить обложку: вокалист сам участвовал в её выборе.",
+      "reveal": "Joy Division. Обложку «Closer» обсуждали с дизайнером Питером Сэвиллом уже после смерти Иэна Кёртиса. На снимке Бернара Пьера Вольфа — надгробие на кладбище Стальено в Генуе.",
+      "sources": [
+        {
+          "title": "Rolling Stone UK — Питер Сэвилл о выборе обложки Closer",
+          "url": "https://www.rollingstone.co.uk/music/features/art-on-vinyl-great-british-album-covers-peter-saville-malcolm-garrett-18987/"
+        },
+        {
+          "title": "Rhino — история релиза Closer",
+          "url": "https://www.rhino.com/article/july-1980-joy-division-release-closer"
+        }
+      ],
+      "tags": [
+        "death"
+      ]
+    },
+    {
+      "id": 258,
+      "ask": "band",
+      "answer": "fleetwood_mac",
+      "text": "В 1977 году «Dreams» стала единственной песней этой группы, возглавившей Billboard Hot 100. Через 43 года она вернулась в тот же чарт после ролика, в котором парень катится на лонгборде и пьёт клюквенный напиток. Барабанщик группы снял свою версию ролика.",
+      "reveal": "Fleetwood Mac. После ролика Натана Аподаки «Dreams» добралась до 12-го места в американском Hot 100.",
+      "sources": [
+        {
+          "title": "Billboard — история возвращения Dreams в чарт",
+          "url": "https://www.worldradiohistory.com/Archive-All-Music/Billboard/00s/2020/Billboard-2020-11-07.pdf#page=19"
+        },
+        {
+          "title": "Billboard Canada — итоговый отчёт за 2020 год",
+          "url": "https://ca.billboard.com/fyi/2020-canada-year-end-report-highlights"
+        }
+      ]
+    },
+    {
+      "id": 260,
+      "ask": "band",
+      "answer": "helloween",
+      "text": "Вокалист пауэр-метал-группы Михаэль Киске разговорился с поклонником у магазина в Гамбурге. Оказалось, тот давно купил установку первого барабанщика группы и хотел получить автографы на внутренней стороне малого барабана. Музыканты выкупили установку и использовали её на альбоме 2021 года.",
+      "reveal": "Helloween. На одноимённом альбоме Дани Лёбле сыграл на установке Инго Швихтенберга.",
+      "sources": [
+        {
+          "title": "eonmusic — интервью Михаэля Киске о встрече с поклонником",
+          "url": "https://www.eonmusic.co.uk/michael-kiske-helloween-eonmusic-interview-june-2021.html"
+        },
+        {
+          "title": "Metal Hammer — история записи альбома",
+          "url": "https://www.loudersound.com/features/how-helloween-buried-the-hatchet-and-returned-with-one-of-the-best-albums-of-their-career"
+        }
+      ],
+      "band_only": true
+    },
+    {
+      "id": 262,
+      "ask": "band",
+      "answer": "iron_maiden",
+      "text": "Когда в 1987 году умерла знаменитая британская ясновидящая, басист этой группы задумался, могла ли она предвидеть собственную смерть. Из этой мысли выросла «The Clairvoyant». Вокалист предложил развить идею в целый альбом о даре предвидения — «Seventh Son of a Seventh Son», вышедший в 1988 году.",
+      "reveal": "Iron Maiden. Отправной точкой для Стива Харриса стала смерть британской ясновидящей Дорис Стоукс.",
+      "sources": [
+        {
+          "title": "Metal Hammer — рассказ Стива Харриса о начале работы над альбомом",
+          "url": "https://www.loudersound.com/bands-artists/iron-maiden-seventh-son-of-a-seventh-son-story-behind-album"
+        }
+      ],
+      "tags": [
+        "death"
+      ]
+    },
+    {
+      "id": 263,
+      "ask": "band",
+      "answer": "joy_division",
+      "text": "Для двенадцатидюймового сингла эти музыканты решили заново записать «She’s Lost Control» и сделать ритм ближе к диско. Продюсер отправил барабанщика Стивена Морриса в вокальную кабину записывать шипение аэрозоля. На другой стороне пластинки при этом оказалась совсем нетанцевальная «Atmosphere».",
+      "reveal": "Joy Division. По словам Морриса, шипел баллончик со средством для чистки магнитофонных головок.",
+      "sources": [
+        {
+          "title": "Electricity Club — интервью барабанщика Стивена Морриса",
+          "url": "https://www.electricityclub.co.uk/stephen-morris-interview/"
+        }
+      ],
+      "band_only": true
+    },
+    {
+      "id": 265,
+      "ask": "band",
+      "answer": "oasis",
+      "text": "Сингл «Roll with It» этой манчестерской группы в августе 1995 года уступил в британском чарте «Country House» группы Blur и стартовал со второго места. Осенью вышел её второй альбом и сразу стал первым. За десять недель в Британии купили миллион экземпляров.",
+      "reveal": "Oasis. Второй альбом «(What’s the Story) Morning Glory?» затем провёл 35 недель подряд в британской пятёрке.",
+      "sources": [
+        {
+          "title": "Official Charts — чарт недели дуэли с Blur",
+          "url": "https://www.officialcharts.com/charts/singles-chart/19950820/7501/"
+        },
+        {
+          "title": "Official Charts — продажи и позиции второго альбома Oasis",
+          "url": "https://www.officialcharts.com/chart-news/the-chart-impact-and-mega-sales-of-oasis-second-album-whats-the-story-morning-glory__24217/"
+        }
+      ]
+    },
+    {
+      "id": 269,
+      "ask": "band",
+      "answer": "radiohead",
+      "text": "Эта группа, основанная в 1985 году учениками школы в Абингдоне, со временем почти перестала играть свой дебютный сингл, хотя он стал её самым продаваемым в Британии. Барабанщик рассказывал, что успех песни затмил остальной материал дебютного альбома. Музыкантов раздражало, что из-за этого их воспринимали как группу одного хита.",
+      "reveal": "Radiohead — «Creep». После переиздания в 1993 году сингл поднялся до седьмого места в британском чарте.",
+      "sources": [
+        {
+          "title": "Архив школы Абингдона — история основания Radiohead",
+          "url": "https://archives-abingdon.org.uk/content/uncategorized/radiohead"
+        },
+        {
+          "title": "Official Charts — продажи, чарт и исчезновение песни из концертной программы",
+          "url": "https://www.officialcharts.com/chart-news/radioheads-official-top-10-biggest-selling-singles__15023/"
+        },
+        {
+          "title": "Consumable Online — интервью Фила Селуэя 1995 года, архивная копия",
+          "url": "https://citizeninsane.eu/media/usa/etc/02/pt_1995-05-05_consumable.html"
+        }
+      ]
     }
   ]
 }

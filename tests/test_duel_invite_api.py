@@ -18,7 +18,7 @@ from aiogram.types import User
 import config
 import server
 from database import db
-from keyboards.kb import events_kb, main_menu_kb
+from keyboards.kb import back_to_menu_kb, main_menu_kb
 
 
 def signed_header(user_id):
@@ -54,9 +54,10 @@ class InviteApiTests(unittest.IsolatedAsyncioTestCase):
                                       json={"mode": "direct", "nickname": nickname, "request_id": key})
 
     async def test_menu_page_delivery_and_retry(self):
-        for menu in (main_menu_kb(), events_kb(None)):
+        for menu in (main_menu_kb(), back_to_menu_kb()):
             self.assertFalse(any(b.web_app for row in menu.inline_keyboard for b in row))
-        kb = events_kb("https://example.org/duel/")
+        kb = main_menu_kb("https://example.org/tournament/", "https://example.org/duel/")
+        self.assertTrue(any(b.web_app and b.web_app.url.endswith("/tournament/") for row in kb.inline_keyboard for b in row))
         self.assertIn("/duel/", [b.web_app.url.removeprefix("https://example.org")
                                  for row in kb.inline_keyboard for b in row if b.web_app])
         page = await self.client.get("/duel/")
@@ -344,12 +345,56 @@ class InviteApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((final["own"]["points"], final["opponent"]["points"], final["outcome"]), (34, 18, "win"))
         self.assertEqual((await state(2))["outcome"], "loss")
         for uid, expected in ((1, 1510), (2, 1490)):
+            result = await state(uid)
+            self.assertEqual((result["rating_after"], result["rating_delta"]), (expected, expected - 1500))
             rating = await self.client.get("/api/duel/rating", headers=signed_header(uid))
             data = await rating.json()
             self.assertEqual((data["me"]["rating"], data["me"]["played"]), (expected, 1))
             self.assertEqual(data["rows"], [])
         self.assertIsNone(await db.duel_invite_state(1))
         self.assertEqual((await self.invite(key="again")).status, 200)
+
+    async def test_daily_practice_alongside_duel(self):
+        async def start():
+            response = await self.client.post("/api/duel/practice", headers=signed_header(1), json={})
+            self.assertEqual(response.status, 200)
+            return (await response.json())["duel"]
+
+        duel_id = await self.accept_game()
+        game, repeat = await asyncio.gather(start(), start())
+        self.assertTrue(game["practice"])
+        self.assertEqual(game["id"], repeat["id"])
+        self.assertEqual(game["count"], 11)
+        path = f"/api/duel/duels/{game['id']}"
+        self.assertEqual((await self.client.get(path, headers=signed_header(2))).status, 404)
+        self.assertEqual((await db.duel_invite_state(1))["id"], duel_id)
+        total = 0
+        while game["status"] == "active":
+            prefix = f"{path}/tasks/{game['next_task']}"
+            opened = await self.client.post(prefix + "/open", headers=signed_header(1), json={})
+            data = await opened.json()
+            task, choices = data["task"], data["artists"]
+            if task["round"] == "chronology":
+                answer = {"order": [a["key"] for a in choices]}
+            elif task["round"] == "intro":
+                answer = {"answer_key": task["songs"][0]}
+            else:
+                key = next(a["key"] for a in choices if a["key"] not in task["wrong"])
+                answer = {"answer_key": key}
+            saved = await self.client.post(prefix + "/answer", headers=signed_header(1),
+                                           json={**answer, "request_id": str(len(task["wrong"]))})
+            reply = await saved.json()
+            total += reply["feedback"]["points"] or 0
+            game = reply["duel"]
+        self.assertEqual(game["points"], total)
+        self.assertNotIn("rating_delta", game)
+        await db.close_db()
+        await db.init_db()
+        self.assertEqual(await start(), game)
+        self.assertEqual((await db.duel_rating(1))["me"]["played"], 0)
+        self.assertIsNone(await db.claim_duel_results())
+        with patch.object(db.time, "time_ns", return_value=time.time_ns() + 86_401_000_000_000):
+            self.assertNotEqual((await start())["id"], game["id"])
 
     async def test_game_access_deadline_and_missing_content(self):
         from duel_content import load_rounds

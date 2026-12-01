@@ -48,13 +48,15 @@ def gate_kb(channel_url: str) -> InlineKeyboardMarkup:
     ])
 
 
-def main_menu_kb(tournament_url: str | None = None) -> InlineKeyboardMarkup:
+def main_menu_kb(tournament_url: str | None = None, duel_url: str | None = None) -> InlineKeyboardMarkup:
     """tournament_url — ссылка на мини-игру «Турнир групп» (config.WEBAPP_URL).
     Пусто — кнопка не показывается, как и у мини-игр в tests_menu_kb().
     """
     rows = [[InlineKeyboardButton(text="🎵 Плейлист дня", callback_data="menu_playlist")]]
     if tournament_url:
         rows.append([InlineKeyboardButton(text="🏆 Турнир групп", web_app=WebAppInfo(url=tournament_url))])
+    if duel_url:
+        rows.append([InlineKeyboardButton(text="⚔️ Рок-дуэль", web_app=WebAppInfo(url=duel_url))])
     rows += [
         [InlineKeyboardButton(text="🎲 Рандомный факт", callback_data="menu_fact")],
         [InlineKeyboardButton(text="🧠 Тесты", callback_data="menu_tests")],
@@ -66,14 +68,6 @@ def main_menu_kb(tournament_url: str | None = None) -> InlineKeyboardMarkup:
 
 def back_to_menu_kb() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[[_back_button()]])
-
-
-def events_kb(duel_url: str | None) -> InlineKeyboardMarkup:
-    rows = []
-    if duel_url:
-        rows.append([InlineKeyboardButton(text="⚔️ Рок-дуэль", web_app=WebAppInfo(url=duel_url))])
-    rows.append([_back_button()])
-    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def link_kb(text: str, url: str) -> InlineKeyboardMarkup:

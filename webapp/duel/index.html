@@ -283,6 +283,7 @@
     </section>
     <div class="actions">
       <button class="btn wide" id="play" hidden>Играть</button>
+      <button class="btn soft wide" id="practice" hidden>Тренировка дня</button>
       <button class="btn soft wide" id="home" hidden>К вызовам</button>
       <a id="channel" hidden>Подписаться на канал</a>
       <button class="btn soft wide" id="cancel" hidden>Отменить вызов</button>
@@ -293,6 +294,7 @@
   <section id="rules" class="rules" hidden>
     <div><h3>Вызов</h3><p>Введи @ник подписчика, который уже открывал бота. У соперника есть сутки, чтобы принять вызов, затем у вас обоих ещё сутки на игру.</p></div>
     <div><h3>Как играть</h3><p>Задания у обоих одинаковые. Каждый играет в своё время и может продолжить с того же места.</p></div>
+    <div><h3>Тренировка дня</h3><p>Один самостоятельный проход за день. Можно продолжить до 00:00 UTC. Эло начисляется только за дуэли с соперником.</p></div>
     <div><h3>Детектив</h3><p>Угадай исполнителя по пяти фактам. За ответ с первой попытки — 3 очка, со второй — 2, с третьей — 1.</p></div>
     <div><h3>Обложка</h3><p>Узнай исполнителя по обложке альбома. Одна попытка, за верный ответ — 3 очка.</p></div>
     <div><h3>Хронология</h3><p>Расставь четыре группы от самой старой к самой молодой по году основания. Каждая группа на своём месте приносит очко.</p></div>
@@ -445,6 +447,8 @@ function render(duel) {
   el('card').hidden = el('play').hidden = el('home').hidden = true;
   form.hidden = true;
   el('lobby').hidden = !!duel;
+  el('practice').hidden = !!duel?.practice;
+  el('home').hidden = !duel?.practice;
   el('position').textContent = '';
   el('cancel').hidden = duel?.status !== 'pending' || duel.role !== 'author';
   el('refresh').hidden = !duel || !['pending','active'].includes(duel.status);
@@ -457,7 +461,7 @@ function render(duel) {
   }
   if (duel.status === 'active') {
     track(duel.id);
-    statusLine.replaceChildren(node('h2', '', 'Дуэль с @' + duel.peer), node('p', '', 'Твои очки: ' + duel.points));
+    statusLine.replaceChildren(node('h2', '', duel.practice ? 'Тренировка дня' : 'Дуэль с @' + duel.peer), node('p', '', 'Твои очки: ' + duel.points));
     if (duel.next_task) {
       el('play').hidden = false;
       el('play').textContent = duel.opened ? 'Продолжить' : 'Играть';
@@ -470,13 +474,25 @@ function render(duel) {
       duel.reason === 'no_answers' ? 'Дуэль отменена: никто не ответил.' : 'Вызов закрыт.';
     return;
   }
+  if (duel.practice) {
+    statusLine.replaceChildren(node('h2', '', 'Тренировка завершена'), node('strong', 'round-tag', 'Твои очки: ' + duel.points));
+    return;
+  }
   const title = {win:'Победа',loss:'Поражение',draw:'Ничья'}[duel.outcome];
   statusLine.replaceChildren(node('h2', '', title + (duel.decided_by === 'time' ? ' по времени' : '')),
     node('p', '', 'Ты — @' + duel.peer), node('strong', 'round-tag', duel.own.points + ' : ' + duel.opponent.points),
+    node('p', '', 'Рейтинг Эло: ' + duel.rating_after + ' (' + (duel.rating_delta > 0 ? '+' : '') + duel.rating_delta + ')'),
     node('p', '', 'Время: ' + duration(duel.own.seconds) + ' и ' + duration(duel.opponent.seconds)));
   if (duel.reason === 'timeout') statusLine.append(node('p', '', 'Срок игры истёк. Незавершённые задания дали 0 очков.'));
 }
+el('practice').onclick = () => run(async () => {
+  const {duel} = await api('practice', {});
+  track(duel.id);
+  render(duel);
+  if (duel.next_task) await openTask();
+});
 el('newChallenge').onclick = () => {
+  el('practice').hidden = true;
   el('lobby').hidden = true; form.hidden = false; statusLine.textContent = ''; nick.focus();
 };
 el('back').onclick = () => render(null);
@@ -598,7 +614,7 @@ async function openTask(hint = false) {
   if (data.duel) { render(data.duel); return; }
   task = data.task; artists = data.artists; clockOffset = data.server_time - Date.now();
   resetIntro();
-  el('play').hidden = el('refresh').hidden = true;
+  el('play').hidden = el('refresh').hidden = el('practice').hidden = true;
   el('card').hidden = false;
   const cover = task.round === 'cover';
   const chronology = task.round === 'chronology';

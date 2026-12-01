@@ -279,12 +279,6 @@
    "src": "https://en.wikipedia.org/wiki/Duran_Duran"
   },
   {
-   "key": "pulp",
-   "name": "Pulp",
-   "year": 1978,
-   "src": "https://en.wikipedia.org/wiki/Pulp_(band)"
-  },
-  {
    "key": "tsol",
    "name": "T.S.O.L.",
    "year": 1978,
@@ -471,18 +465,6 @@
    "src": "https://en.wikipedia.org/wiki/The_Smashing_Pumpkins"
   },
   {
-   "key": "hole",
-   "name": "Hole",
-   "year": 1989,
-   "src": "https://en.wikipedia.org/wiki/Hole_(band)"
-  },
-  {
-   "key": "pearl_jam",
-   "name": "Pearl Jam",
-   "year": 1990,
-   "src": "https://en.wikipedia.org/wiki/Pearl_Jam"
-  },
-  {
    "key": "tool",
    "name": "Tool",
    "year": 1990,
@@ -566,5 +548,10 @@
    "year": 2004,
    "src": "https://en.wikipedia.org/wiki/She_Wants_Revenge"
   }
- ]
+ ],
+ "retired_years": {
+  "pulp": 1978,
+  "hole": 1989,
+  "pearl_jam": 1990
+ }
 }

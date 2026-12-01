@@ -399,6 +399,7 @@
    "file": "eagles--their-greatest-hits-1971-1975.jpg",
    "key": "eagles",
    "album": "Their Greatest Hits 1971-1975",
+   "retired": true,
    "src": "https://coverartarchive.org/release-group/56ecf5cb-ad82-3d7e-82bf-1904cc16f451/front-1200"
   },
   {
@@ -940,6 +941,12 @@
    "key": "the_zombies",
    "album": "The Original Studio Recordings, Vol. 1",
    "src": "content/covers/the-zombies-original-studio-recordings-vol-1.jpeg"
+  },
+  {
+   "file": "eagles--one-of-these-nights.jpg",
+   "key": "eagles",
+   "album": "One of These Nights",
+   "src": "Вложение пользователя: eagles.jpg"
   }
  ]
 }

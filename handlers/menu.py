@@ -114,6 +114,7 @@ async def show_main_menu(event: Message | CallbackQuery, greeting: bool = False)
     text = WELCOME_TEXT if greeting else MENU_TEXT
     kb = main_menu_kb(
         f"{config.WEBAPP_URL}/tournament/" if config.WEBAPP_URL else None,
+        f"{config.WEBAPP_URL}/duel/" if config.WEBAPP_URL else None,
     )
     banner = _banner_source()
 

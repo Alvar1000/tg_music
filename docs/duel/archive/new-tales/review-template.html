@@ -1,0 +1,250 @@
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;600&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+
+  #rock-tales-new-facts {
+    color-scheme: light dark;
+    --rt-bg: light-dark(#e9ebf0, #14161c);
+    --rt-panel: light-dark(#fff, #1c1f27);
+    --rt-soft: light-dark(#f0f1f4, #22252e);
+    --rt-line: light-dark(#e2e4ea, #343846);
+    --rt-ink: light-dark(#15161c, #eceef4);
+    --rt-dim: light-dark(#666b80, #a2a8bb);
+    --rt-blue: light-dark(#3b6bdc, #a5baff);
+    --rt-blue-soft: light-dark(#e5ecfb, #293553);
+    --rt-good: light-dark(#087660, #72dfc2);
+    --rt-good-soft: light-dark(#e0f3ec, #234338);
+    --rt-warn: light-dark(#a9472c, #ffa78b);
+    --rt-warn-soft: light-dark(#fce9e2, #49312b);
+    --rt-primary: light-dark(#202636, #e5eafa);
+    --rt-primary-ink: light-dark(#fff, #1c2233);
+    font: 400 14px/1.5 'Manrope', sans-serif;
+    background: var(--rt-bg); color: var(--rt-ink);
+    padding: 24px; border-radius: 24px;
+    overflow-wrap: anywhere;
+  }
+  #rock-tales-new-facts * { box-sizing: border-box; }
+  #rock-tales-new-facts [hidden] { display: none !important; }
+  #rock-tales-new-facts button, #rock-tales-new-facts input, #rock-tales-new-facts select,
+  #rock-tales-new-facts textarea { font: inherit; }
+  #rock-tales-new-facts .rt-head { display: flex; gap: 14px; align-items: center; padding-right: 72px; }
+  #rock-tales-new-facts .rt-orb { flex: 0 0 46px; height: 46px; border-radius: 50%; padding: 3px; background: conic-gradient(from 40deg, #92b9f2, #e5b8d4, #a1d3be, #92b9f2); }
+  #rock-tales-new-facts .rt-orb span { display: grid; place-items: center; height: 100%; border-radius: 50%; background: var(--rt-panel); color: var(--rt-ink); font-family: 'Bricolage Grotesque', sans-serif; font-weight: 600; }
+  #rock-tales-new-facts h1 { margin: 0; font: 600 23px/1.25 'Manrope', sans-serif; letter-spacing: -.6px; color: var(--rt-ink); }
+  #rock-tales-new-facts .rt-kicker { color: var(--rt-dim); font-size: 12px; margin-bottom: 3px; }
+  #rock-tales-new-facts .rt-summary { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 20px 0 16px; font-size: 12px; color: var(--rt-dim); }
+  #rock-tales-new-facts .rt-summary b { font-size: 14px; font-weight: 600; color: var(--rt-ink); font-variant-numeric: tabular-nums; }
+  #rock-tales-new-facts .rt-summary .rt-count-ok b { color: var(--rt-good); }
+  #rock-tales-new-facts .rt-summary .rt-count-fix b { color: var(--rt-warn); }
+  #rock-tales-new-facts .rt-owner-note { color: var(--rt-dim); font-size: 13px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--rt-line); }
+  #rock-tales-new-facts .rt-owner-note p { margin: 7px 0; }
+  #rock-tales-new-facts button.rt-delete[aria-pressed="true"] { color: var(--rt-warn); background: var(--rt-warn-soft); }
+  #rock-tales-new-facts .rt-progress { height: 4px; background: var(--rt-line); border-radius: 4px; overflow: hidden; margin-bottom: 20px; }
+  #rock-tales-new-facts .rt-progress span { display: block; height: 100%; width: 0; background: var(--rt-blue); transition: width .15s; }
+  #rock-tales-new-facts .rt-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  #rock-tales-new-facts label { color: var(--rt-dim); font-size: 12px; display: block; }
+  #rock-tales-new-facts input, #rock-tales-new-facts select, #rock-tales-new-facts textarea { width: 100%; min-width: 0; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--rt-line); background: var(--rt-panel); color: var(--rt-ink); margin-top: 5px; font-size: 14px; }
+  #rock-tales-new-facts input, #rock-tales-new-facts select { min-height: 44px; }
+  #rock-tales-new-facts textarea { resize: vertical; min-height: 90px; }
+  #rock-tales-new-facts button { min-height: 42px; padding: 9px 14px; border-radius: 11px; border: 1px solid var(--rt-line); background: var(--rt-panel); color: var(--rt-ink); font-weight: 500; }
+  #rock-tales-new-facts button:disabled { opacity: .45; }
+  #rock-tales-new-facts button.rt-primary { color: var(--rt-primary-ink); background: var(--rt-primary); border-color: transparent; }
+  #rock-tales-new-facts button.rt-approve { color: var(--rt-good); background: var(--rt-good-soft); border-color: transparent; }
+  #rock-tales-new-facts button.rt-fix[aria-pressed="true"] { color: var(--rt-warn); background: var(--rt-warn-soft); border-color: transparent; }
+  #rock-tales-new-facts button[aria-pressed="true"].rt-player { color: var(--rt-blue); background: var(--rt-blue-soft); border-color: transparent; }
+  #rock-tales-new-facts .rt-toolbar, #rock-tales-new-facts .rt-pager, #rock-tales-new-facts .rt-actions, #rock-tales-new-facts .rt-footer { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  #rock-tales-new-facts .rt-toolbar { justify-content: space-between; margin-bottom: 14px; }
+  #rock-tales-new-facts .rt-position { font-size: 12px; color: var(--rt-dim); font-variant-numeric: tabular-nums; }
+  #rock-tales-new-facts .rt-card { background: var(--rt-panel); border-radius: 18px; padding: 24px; box-shadow: 0 12px 28px -22px light-dark(#20284066, #0009); }
+  #rock-tales-new-facts .rt-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; color: var(--rt-dim); font-size: 12px; }
+  #rock-tales-new-facts .rt-tag { background: var(--rt-soft); padding: 3px 8px; border-radius: 7px; color: var(--rt-dim); }
+  #rock-tales-new-facts .rt-tag-new { color: var(--rt-blue); background: var(--rt-blue-soft); }
+  #rock-tales-new-facts .rt-status { margin-left: auto; }
+  #rock-tales-new-facts h2 { margin: 16px 0 12px; color: var(--rt-ink); font: 600 20px/1.4 'Manrope', sans-serif; letter-spacing: -.35px; }
+  #rock-tales-new-facts .rt-story { margin: 0; font-size: 17px; line-height: 1.75; color: var(--rt-ink); white-space: pre-wrap; }
+  #rock-tales-new-facts .rt-answer { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--rt-line); }
+  #rock-tales-new-facts .rt-answer-label { color: var(--rt-dim); font-size: 12px; }
+  #rock-tales-new-facts .rt-answer-name { margin: 4px 0 8px; font-weight: 700; color: var(--rt-ink); font-size: 16px; }
+  #rock-tales-new-facts .rt-reveal { color: var(--rt-dim); font-size: 13px; margin: 0; }
+  #rock-tales-new-facts .rt-trial { color: var(--rt-dim); font-size: 12px; margin-top: 12px; }
+  #rock-tales-new-facts details { margin-top: 14px; color: var(--rt-dim); font-size: 12px; }
+  #rock-tales-new-facts summary { padding: 6px 0; color: var(--rt-dim); }
+  #rock-tales-new-facts .rt-source { padding: 6px 0; }
+  #rock-tales-new-facts a { color: var(--rt-blue); text-decoration: underline; text-underline-offset: 3px; }
+  #rock-tales-new-facts .rt-actions { margin-top: 22px; }
+  #rock-tales-new-facts .rt-note { margin-top: 15px; }
+  #rock-tales-new-facts .rt-save { display: block; color: var(--rt-dim); font-size: 12px; min-height: 18px; margin-top: 8px; }
+  #rock-tales-new-facts .rt-pager { justify-content: space-between; margin-top: 14px; }
+  #rock-tales-new-facts .rt-jump { display: flex; gap: 8px; align-items: center; color: var(--rt-dim); font-size: 12px; }
+  #rock-tales-new-facts .rt-jump input { width: 80px; margin: 0; }
+  #rock-tales-new-facts .rt-footer { justify-content: space-between; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--rt-line); }
+  #rock-tales-new-facts .rt-footer button { font-size: 12px; }
+  #rock-tales-new-facts .rt-empty { padding: 30px 0; text-align: center; color: var(--rt-dim); }
+  #rock-tales-new-facts .rt-transfer { margin-top: 14px; }
+  #rock-tales-new-facts .rt-transfer textarea { min-height: 150px; }
+  @media (max-width: 480px) {
+    #rock-tales-new-facts { padding: 16px; border-radius: 18px; }
+    #rock-tales-new-facts .rt-head { padding-right: 0; }
+    #rock-tales-new-facts h1 { font-size: 20px; }
+    #rock-tales-new-facts .rt-controls { grid-template-columns: 1fr; }
+    #rock-tales-new-facts .rt-card { padding: 18px; }
+    #rock-tales-new-facts .rt-story { font-size: 16px; }
+    #rock-tales-new-facts input, #rock-tales-new-facts select, #rock-tales-new-facts textarea { font-size: 16px; }
+    #rock-tales-new-facts button { min-height: 44px; }
+    #rock-tales-new-facts .rt-actions button { flex: 1 1 auto; }
+    #rock-tales-new-facts .rt-footer { align-items: stretch; }
+    #rock-tales-new-facts .rt-footer button { flex: 1 1 150px; }
+  }
+  @media (prefers-reduced-motion: reduce) { #rock-tales-new-facts .rt-progress span { transition: none; } }
+
+#rock-tales-new-facts .rt-audit { margin: 18px 0; padding: 15px 16px; border-radius: 12px; background: var(--rt-soft); }
+#rock-tales-new-facts .rt-audit-label { color: var(--rt-dim); font-size: 12px; }
+#rock-tales-new-facts .rt-audit p { margin: 7px 0 0; color: var(--rt-ink); font-size: 14px; line-height: 1.65; }
+#rock-tales-new-facts .rt-held { color: var(--rt-warn); background: var(--rt-warn-soft); }
+#rock-tales-new-facts .rt-candidate-stats { margin: 17px 0 18px; color: var(--rt-dim); font-size: 13px; }
+#rock-tales-new-facts .rt-decision { margin-top: 18px; color: var(--rt-dim); font-size: 12px; }
+#rock-tales-new-facts button[aria-pressed="true"] { background: var(--rt-primary); color: var(--rt-primary-ink); border-color: transparent; }
+#rock-tales-new-facts .rt-muted-action { color: var(--rt-dim); }
+</style>
+<section id="rock-tales-new-facts" lang="ru" aria-label="Новые байки из интернет-источников">
+  <header class="rt-head">
+    <div class="rt-orb" aria-hidden="true"><span>BM</span></div>
+    <div><div class="rt-kicker">РОК-ДУЭЛЬ · ИНТЕРНЕТ-ИСТОЧНИКИ</div><h1>Новые байки</h1></div>
+  </header>
+  <div class="rt-candidate-stats">В основном пуле <span data-ui="sourceCount">0</span> · новых на проверку <span data-ui="replaceCount">0</span></div>
+  <div class="rt-controls">
+    <label>Показать<select data-ui="filter"><option value="all">Все новые байки</option><option value="todo">Без решения</option><option value="keep">Выбрано: подтвердить</option><option value="rewrite">Выбрано: доработать</option><option value="delete">Выбрано: удалить</option></select></label>
+    <label>Поиск<input data-ui="search" type="search" placeholder="Номер, группа или текст" autocomplete="off"></label>
+  </div>
+  <div class="rt-toolbar"><span class="rt-position" data-ui="position"></span><span class="rt-position" data-ui="progress" role="status" aria-live="polite">Решений: 0</span></div>
+  <article class="rt-card" data-ui="card">
+    <div class="rt-meta"><span data-ui="number"></span><span data-ui="tags"></span></div>
+    <h2 data-ui="question"></h2>
+    <p class="rt-story" data-ui="story"></p>
+    <div class="rt-answer">
+      <div class="rt-answer-label">Ответ</div><div class="rt-answer-name" data-ui="answer"></div>
+      <p class="rt-reveal" data-ui="reveal"></p>
+      <p class="rt-reveal" data-ui="hintIssue" hidden>Ответ раскрывают готовые имена или хиты. Сам эпизод от этого не становится подходящим вопросом о музыке.</p>
+      <details><summary class="cursor-interaction">Источник истории</summary><div data-ui="sources"></div></details>
+    </div>
+    <div class="rt-decision" data-ui="decisionLabel">Твоё решение пока не выбрано</div>
+    <div class="rt-actions">
+      <button type="button" class="cursor-interaction" data-action="keep" aria-pressed="false">Подтвердить</button>
+      <button type="button" class="cursor-interaction" data-action="rewrite" aria-pressed="false">Доработать</button>
+      <button type="button" class="cursor-interaction" data-action="delete" aria-pressed="false">Удалить</button>
+      <button type="button" class="rt-muted-action cursor-interaction" data-action="clear">Снять решение</button>
+    </div>
+    <label class="rt-note">Комментарий<textarea data-ui="note" maxlength="800" placeholder="Что учесть при удалении, замене или сохранении этой байки"></textarea></label>
+  </article>
+  <div class="rt-empty" data-ui="empty" hidden>По этому фильтру кандидатов нет.</div>
+  <div class="rt-pager"><button type="button" class="cursor-interaction" data-action="prev">← Назад</button><button type="button" class="cursor-interaction" data-action="next">Следующая →</button></div>
+  <footer class="rt-footer"><button type="button" class="cursor-interaction" data-action="export">Экспорт решений</button><button type="button" class="rt-primary cursor-interaction" data-action="send">Передать решения в чат</button></footer>
+  <span class="rt-save" data-ui="saveStatus" role="status" aria-live="polite"></span>
+  <div class="rt-transfer" data-ui="transfer" hidden><label>Решения для чата<textarea data-ui="transferText" readonly></textarea></label></div>
+  <script type="application/json" data-candidate-data>__REVIEW_DATA__</script>
+</section>
+<script>
+(function () {
+  var root=document.getElementById('rock-tales-new-facts');
+  var data=JSON.parse(root.querySelector('[data-candidate-data]').textContent);
+  var rows=data.candidates, byId={}, timer=null, lastLocalChange=0, saves=Promise.resolve();
+  rows.forEach(function(r){byId[r.id]=r;});
+  var state={id:rows.length?rows[0].id:null,filter:'all',search:'',decisions:{}};
+  var storageKey='rock-duel-new-facts-'+data.audit_id;
+  var labels={delete:'Удалить',rewrite:'Доработать',keep:'Подтвердить'};
+  function el(k){return root.querySelector('[data-ui="'+k+'"]');}
+  function put(k,s){el(k).textContent=s;}
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function decision(id){return state.decisions[id]||['',''];}
+  function norm(s){return String(s||'').toLowerCase().replace(/ё/g,'е');}
+  function filtered(){
+    var q=norm(state.search).trim();
+    return rows.filter(function(r){
+      var choice=decision(r.id)[0], f=state.filter;
+        if(f==='todo'&&choice)return false;
+      if(['delete','rewrite','keep'].indexOf(f)!==-1&&choice!==f)return false;
+      if(!q)return true;
+      if(/^\d+$/.test(q))return r.id===Number(q);
+      return norm(r.answer_name+' '+r.tale.text).indexOf(q)!==-1;
+    });
+  }
+  function sourceHtml(r){
+    var books={}, links=[];
+    r.tale.sources.forEach(function(s){if(s.book){if(!books[s.book])books[s.book]=[];books[s.book].push(s.chunk);}if(s.url&&/^https:\/\//.test(s.url))links.push(s.url);});
+    return Object.keys(books).map(function(b){return '<div class="rt-source">'+esc(b)+'<br>Фрагменты: '+books[b].map(esc).join(', ')+'</div>';}).join('')+links.map(function(u){var label,src=r.tale.sources.filter(function(s){return s.url===u;})[0];try{label=src.title||decodeURIComponent(u.split('/').pop()).replace(/_/g,' ');}catch(e){label=u;}return '<div class="rt-source"><a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a></div>';}).join('');
+  }
+  function selected(){return rows.filter(function(r){return !!decision(r.id)[0];}).length;}
+  function render(){
+    var list=filtered(), i=list.findIndex(function(r){return r.id===state.id;});
+    if(i<0&&list.length){state.id=list[0].id;i=0;}
+    var r=list[i];
+    el('filter').value=state.filter;el('search').value=state.search;
+    el('card').hidden=!r;el('empty').hidden=!!r;
+    put('position',r?(i+1)+' из '+list.length+' кандидатов':'Нет кандидатов');
+    put('progress','Решений: '+selected()+' из '+rows.length);
+    root.querySelector('[data-action="prev"]').disabled=!r||i===0;
+    root.querySelector('[data-action="next"]').disabled=!r||i===list.length-1;
+    if(!r)return;
+    put('number','БАЙКА № '+r.id);put('question',r.tale.ask==='who'?'Кто это?':'Что за группа?');put('story',r.tale.text);put('answer',r.answer_name);put('reveal',r.tale.reveal);
+    var tags=[];
+    if(r.on_hold)tags.push('<span class="rt-tag rt-held">Новый черновик</span>');
+    else tags.push('<span class="rt-tag">Без итогового выбора</span>');
+    if(r.new_text)tags.push('<span class="rt-tag rt-tag-new">Из интернета</span>');
+    if(r.previously_approved)tags.push('<span class="rt-tag">Ранее подтверждена</span>');
+    (r.tale.tags||[]).forEach(function(t){tags.push('<span class="rt-tag">'+esc(t==='death'?'Мрачное':t)+'</span>');});
+    el('tags').innerHTML=tags.join(' ');
+    el('hintIssue').hidden=true;
+    el('sources').innerHTML=sourceHtml(r);
+    var d=decision(r.id);put('decisionLabel',d[0]?'Твоё решение: '+labels[d[0]]:'Твоё решение пока не выбрано');el('note').value=d[1]||'';
+    ['delete','rewrite','keep'].forEach(function(k){root.querySelector('[data-action="'+k+'"]').setAttribute('aria-pressed',String(d[0]===k));});
+  }
+  function snapshot(){return {kind:'tales-new-facts',version:1,audit_id:data.audit_id,updatedAt:lastLocalChange,id:state.id,filter:state.filter,search:state.search,decisions:JSON.parse(JSON.stringify(state.decisions))};}
+  function save(){
+    lastLocalChange=Math.max(Date.now(),lastLocalChange+1);var s=snapshot();
+    try{localStorage.setItem(storageKey,JSON.stringify(s));}catch(e){}
+    var host=window.openai;
+    if(!host||typeof host.setWidgetState!=='function'){put('saveStatus','Решения доступны для экспорта.');return;}
+    var model={review:'Новые байки из интернета',audit_id:data.audit_id,total:rows.length,decided:selected()};
+    ['delete','rewrite','keep'].forEach(function(k){model[k+'Ids']=rows.filter(function(r){return decision(r.id)[0]===k;}).map(function(r){return r.id;});});
+    var packet={modelContent:model,privateContent:s};
+    if(new TextEncoder().encode(JSON.stringify(packet)).length>15360){put('saveStatus','Передай решения в чат или экспортируй, чтобы сохранить все комментарии.');return;}
+    put('saveStatus','Сохраняю решения…');
+    saves=saves.catch(function(){}).then(function(){return host.setWidgetState(packet);}).then(function(){put('saveStatus','Решения сохранены.');}).catch(function(){put('saveStatus','Решения остаются здесь; можно передать их в чат или экспортировать.');});
+  }
+  function restore(s){
+    if(s&&s.privateContent)s=s.privateContent;
+    if(!s||s.kind!=='tales-new-facts'||s.version!==1||s.audit_id!==data.audit_id)return false;
+    if(lastLocalChange&&(s.updatedAt||0)<lastLocalChange)return false;
+    var choices={};Object.keys(s.decisions||{}).forEach(function(k){var d=s.decisions[k];if(byId[k]&&Array.isArray(d)&&['','delete','rewrite','keep'].indexOf(d[0])!==-1)choices[k]=[d[0],String(d[1]||'').slice(0,800)];});
+    state.decisions=choices;state.id=byId[s.id]?s.id:(rows.length?rows[0].id:null);
+    state.filter=['all','todo','delete','rewrite','keep'].indexOf(s.filter)!==-1?s.filter:'all';state.search=String(s.search||'');return true;
+  }
+  function followUpText(){
+    var lines=['Мои решения по новым байкам из интернета. Версия: '+data.audit_id+'.','Основной пул — '+data.source_count+' карточек; hash '+data.source_sha256+'. Новые байки лежат отдельно в '+data.draft_file+'; hash '+data.draft_sha256+'.','Досье детектива и карточки вне этого списка не менять. Стабильные номера баек сохранить.'];
+    ['delete','rewrite','keep'].forEach(function(k){var list=rows.filter(function(r){return decision(r.id)[0]===k;});if(!list.length)return;lines.push('\n'+labels[k]+': '+list.map(function(r){return '№ '+r.id+' ('+r.answer_name+')';}).join(', ')+'.');});
+    lines.push('\nДля «Подтвердить» добавь выбранные новые байки в основной пул без review_hold. Для «Удалить» убери выбранные байки из нового чернового пакета. Для «Доработать» учти конкретный комментарий и покажи новую редакцию с тем же номером. Для новых фактов используй только интернет-источники. Конкретная просьба в комментарии имеет приоритет над общей формулировкой действия. Применяй только эту отправку после проверки обоих хешей; старые состояния форм повторно не применяй.');
+    rows.forEach(function(r){var d=decision(r.id);if(d[1])lines.push('\nБайка № '+r.id+(d[0]?' — '+labels[d[0]]:'')+'\nКомментарий: '+d[1]);});
+    lines.push('\nНевыбранные карточки пока не менять.');return lines.join('\n');
+  }
+  root.addEventListener('click',function(e){
+    var b=e.target.closest('[data-action]');if(!b||!root.contains(b)||b.disabled)return;
+    var a=b.dataset.action, r=byId[state.id];
+    if(a==='prev'||a==='next'){var list=filtered(),i=list.findIndex(function(x){return x.id===state.id;});var n=i+(a==='prev'?-1:1);if(list[n])state.id=list[n].id;render();save();return;}
+    if(['delete','rewrite','keep'].indexOf(a)!==-1&&r){state.decisions[r.id]=[a,decision(r.id)[1]];if(['todo','delete','rewrite','keep'].indexOf(state.filter)!==-1)state.filter='all';render();save();return;}
+    if(a==='clear'&&r){delete state.decisions[r.id];render();save();return;}
+    if(a==='export'){var url=URL.createObjectURL(new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'}));var link=document.createElement('a');link.href=url;link.download=data.audit_id+'-decisions.json';root.appendChild(link);link.click();link.remove();setTimeout(function(){URL.revokeObjectURL(url);},1000);return;}
+    if(a==='send'){
+      if(!selected()&&!rows.some(function(r){return !!decision(r.id)[1];})){put('saveStatus','Выбери решение хотя бы для одной карточки.');return;}
+      var prompt=followUpText();save();
+      if(window.openai&&typeof window.openai.sendFollowUpMessage==='function')window.openai.sendFollowUpMessage({prompt:prompt,title:'Передать решения по новым байкам'}).catch(function(){el('transfer').hidden=false;el('transferText').value=prompt;});
+      else{el('transfer').hidden=false;el('transferText').value=prompt;}
+    }
+  });
+  el('filter').addEventListener('change',function(){state.filter=this.value;render();save();});
+  el('search').addEventListener('input',function(){state.search=this.value;render();clearTimeout(timer);timer=setTimeout(save,350);});
+  el('note').addEventListener('input',function(){if(!byId[state.id])return;state.decisions[state.id]=[decision(state.id)[0],this.value];clearTimeout(timer);timer=setTimeout(save,350);});
+  var restored=restore(window.openai&&window.openai.widgetState);if(!restored){try{restore(JSON.parse(localStorage.getItem(storageKey)));}catch(e){}}
+  window.addEventListener('openai:set_globals',function(e){var g=e.detail&&e.detail.globals;if(g&&g.widgetState&&restore(g.widgetState))render();});
+  put('sourceCount',data.source_count);put('replaceCount',rows.length);render();
+})();
+</script>
