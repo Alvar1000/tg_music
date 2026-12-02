@@ -2,6 +2,7 @@
 import asyncio
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -50,6 +51,30 @@ class ChallengeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await db.close_duel_challenge(open_duel["id"], other, "cancel"), "cancelled")
         async with db._db.execute("SELECT COUNT(*) FROM duels") as cur:
             self.assertEqual((await cur.fetchone())[0], 2)
+
+    async def test_duel_report_windows_and_modes(self):
+        midnight = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+        day = midnight.date().isoformat()
+        start = int(midnight.timestamp()) * 1000
+        older = start - 30 * 86_400_000
+        # Закрытия по обе стороны полуночи, за пределами месяца и в других режимах.
+        for key, status, closed, practice in (
+            ("today", "finished", start, None), ("yesterday", "finished", start - 1, None),
+            ("older", "finished", older, None), ("cancelled", "cancelled", start, None),
+            ("pending", "pending", None, None), ("practice", "finished", start, day),
+        ):
+            await db._db.execute(
+                "INSERT INTO duels(author_id,request_id,mode,status,created_at,reply_deadline,closed_at,practice_day) "
+                "VALUES (1,?,'open',?,?,?,?,?)", (key, status, older, start, closed, practice),
+            )
+        await db._db.commit()
+        since = (midnight.date() - timedelta(days=2)).isoformat()
+        matches = await db.get_daily_metric("duel_finished", since, day)
+        self.assertEqual([r["n"] for r in matches], [0, 1, 1])
+        today = (await db.get_stats())["duel"]
+        month = (await db.get_month_stats())["duel"]
+        self.assertEqual(today, {"feature:duel_open": 0, "duel_finished": 1, "duel_practice_started": 1})
+        self.assertEqual(month, {**today, "duel_finished": 2})
 
     async def test_deadline_and_restart(self):
         with patch.object(db.time, "time_ns", return_value=1_000_000_000):

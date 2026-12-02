@@ -80,6 +80,16 @@ class InviteApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await (await self.invite()).json())["duel"]["status"], "cancelled")
         self.bot.send_message.assert_awaited_once()
 
+    async def test_duel_opens_from_menu_and_invite(self):
+        invite = (await (await self.invite()).json())["duel"]
+        for path in ("bootstrap", f"duels/{invite['id']}"):
+            url = "/api/duel/" + path
+            self.assertEqual((await self.client.get(url + "?opened=1")).status, 401)
+            for suffix in ("?opened=1", "", ""):
+                res = await self.client.get(url + suffix, headers=signed_header(1))
+                self.assertEqual(res.status, 200)
+        self.assertEqual((await db.get_stats())["duel"]["feature:duel_open"], 2)
+
     async def test_no_success_before_telegram_acknowledges(self):
         started, acknowledge = asyncio.Event(), asyncio.Event()
 

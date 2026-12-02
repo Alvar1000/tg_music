@@ -469,6 +469,16 @@ async def get_all_user_ids() -> list[int]:
     return [row["user_id"] for row in rows]
 
 
+async def _duel_totals(days: int) -> dict:
+    today = datetime.now(timezone.utc).date()
+    since = (today - timedelta(days=days - 1)).isoformat()
+    totals = {}
+    for metric in ("feature:duel_open", "duel_finished", "duel_practice_started"):
+        series = await get_daily_metric(metric, since, today.isoformat())
+        totals[metric] = sum(row["n"] for row in series)
+    return totals
+
+
 async def get_stats() -> dict:
     """Сводка для админа.
 
@@ -520,15 +530,6 @@ async def get_stats() -> dict:
     ) as cur:
         rockle_opens_today = (await cur.fetchone())["n"]
 
-    # Переходы по ссылке на вечеринку с экрана чемпиона турнира. Считаем
-    # именно клики (таблица append-only), а не уникальных людей — вопрос
-    # владельца был «сколько переходов».
-    async with _db.execute(
-        "SELECT COUNT(*) AS n FROM feature_usage "
-        "WHERE feature = 'party_promo' AND DATE(used_at) = DATE('now')"
-    ) as cur:
-        promo_clicks_today = (await cur.fetchone())["n"]
-
     return {
         "total": total,
         "new_today": new_today,
@@ -537,8 +538,8 @@ async def get_stats() -> dict:
         "tests_today": tests_today,
         "playlist_today": playlist_today,
         "rockle_today": rockle_today,
+        "duel": await _duel_totals(1),
         "rockle_opens_today": rockle_opens_today,
-        "promo_clicks_today": promo_clicks_today,
     }
 
 
@@ -592,13 +593,6 @@ async def get_month_stats(days: int = 30) -> dict:
     ) as cur:
         rockle_completed_month = (await cur.fetchone())["n"]
 
-    async with _db.execute(
-        "SELECT COUNT(*) AS n FROM feature_usage "
-        "WHERE feature = 'party_promo' AND DATE(used_at) >= DATE('now', ?)",
-        (since,),
-    ) as cur:
-        promo_clicks_month = (await cur.fetchone())["n"]
-
     return {
         "days": days,
         "mau": mau,
@@ -607,7 +601,7 @@ async def get_month_stats(days: int = 30) -> dict:
         "playlist_month": playlist_month,
         "rockle_opens_month": rockle_opens_month,
         "rockle_completed_month": rockle_completed_month,
-        "promo_clicks_month": promo_clicks_month,
+        "duel": await _duel_totals(days),
     }
 
 
@@ -1063,6 +1057,20 @@ def _daily_metric_query(metric: str) -> tuple[str, tuple]:
         return (
             "SELECT play_date AS day, COUNT(*) AS n FROM rockle_results "
             "WHERE play_date BETWEEN ? AND ? GROUP BY day",
+            (),
+        )
+    if metric == "duel_finished":
+        return (
+            "SELECT DATE(closed_at / 1000, 'unixepoch') AS day, COUNT(*) AS n FROM duels "
+            "WHERE practice_day IS NULL AND status = 'finished' "
+            "AND closed_at >= strftime('%s', ?) * 1000 "
+            "AND closed_at < strftime('%s', ?, '+1 day') * 1000 GROUP BY day",
+            (),
+        )
+    if metric == "duel_practice_started":
+        return (
+            "SELECT practice_day AS day, COUNT(*) AS n FROM duels "
+            "WHERE practice_day BETWEEN ? AND ? GROUP BY practice_day",
             (),
         )
     if metric == "quiz_total":

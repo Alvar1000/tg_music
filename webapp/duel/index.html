@@ -740,9 +740,10 @@ async function run(action) {
     el('games').removeAttribute('aria-busy');
   }
 }
-function load() {
+function load(opened = false) {
   return run(async () => {
-    const {duel} = await api(gameId ? 'duels/'+gameId : 'bootstrap');
+    const path = gameId ? 'duels/'+gameId : 'bootstrap';
+    const {duel} = await api(path + (opened ? '?opened=1' : ''));
     render(duel);
     if (duel?.delivery === 'sent') saveDraft(null);
     if (!duel && draft) { el('newChallenge').click(); nick.value = draft.nickname; }
@@ -770,7 +771,7 @@ el('cancel').onclick = () => run(async () => {
   saveDraft(null); render(null);
   statusLine.textContent = status === 'cancelled' ? 'Вызов отменён.' : 'Этот вызов уже закрыт.';
 });
-el('refresh').onclick = load;
+el('refresh').onclick = () => load();
 async function showRating() {
   const summary = el('myRating');
   if (!tg?.initData) { summary.textContent = 'Открой рейтинг из меню бота в Telegram.'; return; }
@@ -812,7 +813,7 @@ function applyTheme() {
 applyTheme();
 tg?.onEvent('themeChanged', applyTheme);
 if (tg?.initData) {
-  tg.ready(); load();
+  tg.ready(); load(true);
   setInterval(() => {
     if (!document.hidden && !task && el('card').hidden &&
         (current?.status === 'pending' || (current?.status === 'active' && !current.next_task))) load();

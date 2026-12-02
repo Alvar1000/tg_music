@@ -64,6 +64,8 @@ async def authorize(request, handler):
             raise DuelError(403, "username_required", "Для вызова нужен ник Telegram.")
         await db.upsert_user(user.id, user.username, user.full_name)
         request["duel_user"] = user
+        if request.method == "GET" and handler in (bootstrap, game_request) and request.query.get("opened") == "1":
+            await db.log_feature(user_id, "duel_open")
         return await handler(request)
     except DuelError as exc:
         return response(exc.status, error=exc.code, message=exc.message)

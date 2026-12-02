@@ -12,7 +12,7 @@ WEBAPP_URL/MENU_IMAGE при отсутствии — а не роняет бо�
 """
 import hmac
 import logging
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from aiohttp import web
 
@@ -50,7 +50,7 @@ def _clamp(raw: str | None, default: int, lo: int, hi: int) -> int:
 
 def _range_from_days(days: int) -> tuple[str, str]:
     """(since, until) в ISO — последние `days` суток включая сегодня (UTC)."""
-    today = date.today()
+    today = datetime.now(timezone.utc).date()
     since = today - timedelta(days=days - 1)
     return since.isoformat(), today.isoformat()
 

@@ -55,6 +55,15 @@ TEST_LABELS = {
 }
 
 
+def _duel_summary(totals: dict) -> str:
+    return (
+        "\n⚔️ <b>Рок-дуэль</b>\n"
+        f"Открытий: <b>{totals['feature:duel_open']}</b>\n"
+        f"Завершённых дуэлей: <b>{totals['duel_finished']}</b>\n"
+        f"Начатых тренировок: <b>{totals['duel_practice_started']}</b>\n"
+    )
+
+
 @router.message(Command("stats"))
 async def cmd_stats(message: Message) -> None:
     if message.from_user.id not in config.ADMIN_IDS:
@@ -71,9 +80,9 @@ async def cmd_stats(message: Message) -> None:
         f"🎵 Открытий «Плейлиста дня»: <b>{stats['playlist_today']}</b>\n"
         f"🧩 Заходов в «Найди группу»: <b>{stats['rockle_opens_today']}</b>\n"
         f"🧩 Прошли «Найди группу»: <b>{stats['rockle_today']}</b>\n"
-        f"🎟 Переходов по ссылке на вечеринку: <b>{stats['promo_clicks_today']}</b>\n"
     )
 
+    text += _duel_summary(stats["duel"])
     tests_today = stats["tests_today"]
     if tests_today:
         text += "\n🧩 <b>Тесты сегодня</b> (завершённых прохождений):\n"
@@ -106,9 +115,9 @@ async def cmd_month(message: Message) -> None:
         f"🎵 Открытий «Плейлиста дня»: <b>{stats['playlist_month']}</b>\n"
         f"🧩 Заходов в «Найди группу»: <b>{stats['rockle_opens_month']}</b>\n"
         f"🧩 Прошли «Найди группу»: <b>{stats['rockle_completed_month']}</b>\n"
-        f"🎟 Переходов по ссылке на вечеринку: <b>{stats['promo_clicks_month']}</b>\n"
     )
 
+    text += _duel_summary(stats["duel"])
     tests_month = stats["tests_month"]
     if tests_month:
         text += "\n🧩 <b>Тесты за период</b> (завершённых прохождений):\n"
