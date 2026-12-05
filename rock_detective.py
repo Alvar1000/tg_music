@@ -40,6 +40,14 @@ def compare(band, target, catalog):
     tiles = []
     for key in FIELDS:
         value, answer = band[key], target[key]
+        if key == "genre":
+            target_genres = {answer, *target.get("secondary_genres", ())}
+            match = next(
+                (genre for genre in (value, *band.get("secondary_genres", ())) if genre in target_genres),
+                None,
+            )
+            tiles.append({"grade": "exact" if match else "far", "arrow": "", "genre": match or value})
+            continue
         arrow, close = "", False
         if value != answer:
             if key in ("debut", "members"):
@@ -47,8 +55,6 @@ def compare(band, target, catalog):
                 close = abs(value - answer) <= (5 if key == "debut" else 1)
             elif key == "country":
                 close = catalog["countries"][value][2] == catalog["countries"][answer][2]
-            elif key == "genre":
-                close = catalog["genres"][value][1] == catalog["genres"][answer][1]
         grade = "exact" if value == answer else "close" if close else "far"
         tiles.append({"grade": grade, "arrow": arrow})
     return tiles

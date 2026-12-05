@@ -238,13 +238,14 @@
   </nav>
   <section id="games">
     <div id="lobby" hidden>
-      <div class="state-box"><h2>Сейчас дуэлей нет</h2><p>Брось вызов по @нику. Сопернику придёт приглашение в Telegram.</p></div>
+      <div class="state-box"><h2>Сейчас дуэлей нет</h2><p id="inviteHint">Брось вызов по @нику. Сопернику придёт приглашение в Telegram.</p></div>
       <button type="button" id="newChallenge" class="btn wide">⚔️ Бросить вызов</button>
     </div>
     <form id="form" class="ch-form" hidden>
       <label for="nickname" class="eyebrow">Ник соперника в Telegram</label>
       <div class="nick"><span aria-hidden="true">@</span><input id="nickname" placeholder="ник" maxlength="33" autocapitalize="none" spellcheck="false" required></div>
       <div class="row2"><button type="button" class="btn soft" id="back">Назад</button><button class="btn">Бросить вызов</button></div>
+      <button type="button" id="openChallenge" class="btn soft wide" hidden>🤘 Открытый вызов в чат</button>
     </form>
     <div id="status" class="state-box" role="status">Загрузка…</div>
     <section id="card" hidden>
@@ -292,7 +293,7 @@
   </section>
   <section id="rating" hidden><h2 class="eyebrow" id="season">Сезонный рейтинг</h2><p class="season-note" id="myRating" role="status"></p><ol id="standings"></ol></section>
   <section id="rules" class="rules" hidden>
-    <div><h3>Вызов</h3><p>Введи @ник подписчика, который уже открывал бота. У соперника есть сутки, чтобы принять вызов, затем у вас обоих ещё сутки на игру.</p></div>
+    <div><h3>Вызов</h3><p>По @нику можно вызвать подписчика, который уже открывал бота. Открытый вызов в чате принимает первый подписчик, подтвердивший его в личке бота. На принятие есть сутки, затем у обоих игроков ещё сутки на игру.</p></div>
     <div><h3>Как играть</h3><p>Задания у обоих одинаковые. Каждый играет в своё время и может продолжить с того же места.</p></div>
     <div><h3>Тренировка дня</h3><p>Один самостоятельный проход за день. Можно продолжить до 00:00 UTC. Эло начисляется только за дуэли с соперником.</p></div>
     <div><h3>Детектив</h3><p>Угадай исполнителя по пяти фактам. За ответ с первой попытки — 3 очка, со второй — 2, с третьей — 1.</p></div>
@@ -456,6 +457,7 @@ function render(duel) {
   if (!duel) return;
   if (duel.status === 'pending') {
     if (duel.role === 'opponent') statusLine.textContent = '@' + duel.peer + ' вызывает тебя на рок-дуэль. Ответь в личном чате с ботом.';
+    else if (duel.mode === 'open' && duel.delivery === 'sent') statusLine.textContent = 'Вызов в чате. Ждём, кто его примет.';
     else statusLine.textContent = duel.delivery === 'sent' ? 'Вызов отправлен. Соперник: @' + duel.peer + '.' : 'Отправляем вызов…';
     return;
   }
@@ -493,9 +495,10 @@ el('practice').onclick = () => run(async () => {
 });
 el('newChallenge').onclick = () => {
   el('practice').hidden = true;
-  el('lobby').hidden = true; form.hidden = false; statusLine.textContent = ''; nick.focus();
+  el('lobby').hidden = true; form.hidden = false; statusLine.textContent = '';
+  if (el('openChallenge').hidden) nick.focus();
 };
-el('back').onclick = () => render(null);
+el('back').onclick = () => { saveDraft(null); render(null); };
 function normalized(name) {
   return name.toLowerCase().replace(/ё/g,'е').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
     .replace(/^the\s+/,'').replace(/[^a-zа-я0-9]/g,'');
@@ -743,21 +746,27 @@ async function run(action) {
 function load(opened = false) {
   return run(async () => {
     const path = gameId ? 'duels/'+gameId : 'bootstrap';
-    const {duel} = await api(path + (opened ? '?opened=1' : ''));
+    const {duel, open_challenges_enabled} = await api(path + (opened ? '?opened=1' : ''));
+    if (path === 'bootstrap') {
+      el('openChallenge').hidden = !open_challenges_enabled;
+      el('inviteHint').textContent = open_challenges_enabled ? 'Вызови соперника по @нику или брось открытый вызов в чат.'
+        : 'Брось вызов по @нику. Сопернику придёт приглашение в Telegram.';
+    }
     render(duel);
-    if (duel?.delivery === 'sent') saveDraft(null);
-    if (!duel && draft) { el('newChallenge').click(); nick.value = draft.nickname; }
+    if (duel && duel.delivery !== 'sending') saveDraft(null);
+    if (!duel && draft) { el('newChallenge').click(); nick.value = draft.nickname || ''; }
   });
 }
-form.onsubmit = event => {
-  event.preventDefault();
+function sendChallenge(mode) {
   run(async () => {
-    const nickname = nick.value.trim().replace(/^@/, '').toLowerCase();
-    if (!draft || draft.nickname !== nickname) saveDraft({mode:'direct', nickname, request_id:crypto.randomUUID()});
+    const nickname = mode === 'direct' ? nick.value.trim().replace(/^@/, '').toLowerCase() : undefined;
+    if (!draft || draft.mode !== mode || draft.nickname !== nickname) {
+      saveDraft({mode, nickname, request_id:crypto.randomUUID()});
+    }
     statusLine.textContent = 'Отправляем вызов…';
     try {
       const {duel} = await api('challenges', draft);
-      render(duel);
+      render(['pending','active','finished'].includes(duel.status) ? duel : null);
       if (!current) statusLine.textContent = 'Этот вызов уже закрыт.';
       if (duel?.delivery !== 'sending') saveDraft(null);
     } catch (err) {
@@ -765,9 +774,18 @@ form.onsubmit = event => {
       throw err;
     }
   });
+}
+form.onsubmit = event => {
+  event.preventDefault();
+  sendChallenge('direct');
 };
+el('openChallenge').onclick = () => sendChallenge('open');
 el('cancel').onclick = () => run(async () => {
   const {status} = await api('challenges/' + current.id + '/cancel', {});
+  if (status === 'active') {
+    render((await api('duels/' + current.id)).duel);
+    return;
+  }
   saveDraft(null); render(null);
   statusLine.textContent = status === 'cancelled' ? 'Вызов отменён.' : 'Этот вызов уже закрыт.';
 });

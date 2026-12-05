@@ -13,6 +13,8 @@
   muso_ans:<индекс>         — выбранный вариант ответа в тесте про музыкантов
   quest:<id_узла>           — переход к следующему узлу квеста
   broadcast_send / broadcast_cancel — подтверждение/отмена рассылки (админ, FSM Broadcast)
+  duel:a:<id> / duel:d:<id> — принять или отклонить личный вызов
+  duel:o:<id> — подтвердить открытый вызов в личке
 
 «Найди группу» и «Турнир групп» — не callback, а кнопки web_app (Telegram
 Mini App), ссылки на config.WEBAPP_URL + /rockle/ или /tournament/;
@@ -40,11 +42,12 @@ def _back_button() -> InlineKeyboardButton:
     return InlineKeyboardButton(text="⬅ В меню", callback_data="go_menu")
 
 
-def gate_kb(channel_url: str) -> InlineKeyboardMarkup:
+def gate_kb(channel_url: str, *, return_url: str | None = None) -> InlineKeyboardMarkup:
     """Экран-гейт: подписаться и перепроверить подписку."""
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="📢 Подписаться", url=channel_url)],
-        [InlineKeyboardButton(text="✅ Я подписался", callback_data="check_sub")],
+        [InlineKeyboardButton(text="Вернуться к вызову", url=return_url) if return_url else
+         InlineKeyboardButton(text="✅ Я подписался", callback_data="check_sub")],
     ])
 
 
@@ -202,6 +205,18 @@ def duel_invite_kb(duel_id: int) -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text="Принять", callback_data=f"duel:a:{duel_id}"),
          InlineKeyboardButton(text="Отказаться", callback_data=f"duel:d:{duel_id}")],
     ])
+
+
+def duel_public_kb(start_url: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="⚔️ Принять вызов", url=start_url),
+    ]])
+
+
+def duel_confirm_kb(duel_id: int, nickname: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text=f"Принять вызов @{nickname}", callback_data=f"duel:o:{duel_id}"),
+    ]])
 
 
 def duel_play_kb(base_url: str, duel_id: int, *, result=False):

@@ -6,6 +6,7 @@
 import json
 import logging
 import os
+import re
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -57,6 +58,13 @@ BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 CHANNEL_ID = _parse_channel_id(os.getenv("CHANNEL_ID", ""))
 CHANNEL_URL = os.getenv("CHANNEL_URL", "").strip()
 COMMUNITY_CHAT_URL = os.getenv("COMMUNITY_CHAT_URL", "").strip()
+_community_chat = os.getenv("COMMUNITY_CHAT_ID", "").strip()
+_community_topic = os.getenv("COMMUNITY_CHAT_THREAD_ID", "").strip()
+COMMUNITY_CHAT_ID = int(_community_chat) if re.fullmatch(r"-[1-9][0-9]{0,15}", _community_chat) else None
+COMMUNITY_CHAT_THREAD_ID = int(_community_topic) if re.fullmatch(r"[1-9][0-9]{0,9}", _community_topic) else None
+if _community_topic and COMMUNITY_CHAT_THREAD_ID is None:
+    logger.warning("Проверь COMMUNITY_CHAT_THREAD_ID: открытые вызовы отключены.")
+    COMMUNITY_CHAT_ID = None
 YANDEX_PLAYLIST_URL = os.getenv("YANDEX_PLAYLIST_URL", "").strip()
 ADMIN_IDS = _parse_admin_ids(os.getenv("ADMIN_IDS", ""))
 RESET_FACTS_WHEN_DONE = _parse_bool(os.getenv("RESET_FACTS_WHEN_DONE"), False)

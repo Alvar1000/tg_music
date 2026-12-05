@@ -125,6 +125,8 @@ async def init_db() -> None:
 
         CREATE UNIQUE INDEX IF NOT EXISTS idx_duel_player_busy
             ON duel_players(user_id) WHERE released_at IS NULL;
+        CREATE INDEX IF NOT EXISTS idx_duel_pending_events
+            ON duel_notifications(started_at) WHERE state='pending';
         CREATE INDEX IF NOT EXISTS idx_duel_pending_deadline
             ON duels(reply_deadline) WHERE status = 'pending';
 
@@ -1300,22 +1302,48 @@ async def backup_database(dest: str) -> None:
 
 # ============ Рок-дуэль: приглашения ============
 
+async def _queue_open_invite_cleanup(duel_id, now):
+    """Вызывается и при закрытии вызова, и при получении ID опубликованного поста."""
+    async with _db.execute(
+        "SELECT d.author_id, d.status, d.accepted_at, n.recipient_id, n.message_id FROM duels d "
+        "JOIN duel_notifications n ON n.duel_id=d.id AND n.event_key='invite' AND n.state='sent' "
+        "WHERE d.id=? AND d.mode='open' AND d.status!='pending'", (duel_id,),
+    ) as cur:
+        post = await cur.fetchone()
+    if not post:
+        return
+    events = [(duel_id, "delete_invite", post["recipient_id"], post["message_id"], now)]
+    if post["accepted_at"] is None and post["status"] in ("expired", "cancelled"):
+        events.append((duel_id, "open_closed", post["author_id"], None, now))
+    await _db.executemany(
+        "INSERT OR IGNORE INTO duel_notifications(duel_id,event_key,recipient_id,message_id,started_at,state) "
+        "VALUES (?,?,?,?,?,'pending')", events,
+    )
+
+
 async def _expire_pending(now: int) -> int:
     """Освобождает места до смены статуса в той же транзакции. Время — UTC, мс."""
     async with _db.execute("SELECT id FROM duels WHERE status='active' AND play_deadline <= ?", (now,)) as cur:
         overdue = await cur.fetchall()
     for row in overdue:
         await _settle_game(row["id"], now, expired=True)
+    async with _db.execute("SELECT id, mode FROM duels WHERE status='pending' AND reply_deadline<=?", (now,)) as cur:
+        expired = await cur.fetchall()
+    if not expired:
+        return 0
     await _db.execute(
         "UPDATE duel_players SET released_at = ? WHERE released_at IS NULL AND duel_id IN "
         "(SELECT id FROM duels WHERE status = 'pending' AND reply_deadline <= ?)",
         (now, now),
     )
-    async with _db.execute(
+    await _db.execute(
         "UPDATE duels SET status = 'expired', closed_at = ? "
         "WHERE status = 'pending' AND reply_deadline <= ?", (now, now),
-    ) as cur:
-        return cur.rowcount
+    )
+    for row in expired:
+        if row["mode"] == "open":
+            await _queue_open_invite_cleanup(row["id"], now)
+    return len(expired)
 
 
 @_write
@@ -1327,7 +1355,7 @@ async def expire_duel_challenges() -> int:
 @_write
 async def create_duel_challenge(
     author_id: int, request_id: str, *, opponent_nickname: str | None = None,
-    verified_recipient: int | None = None,
+    verified_recipient: int | None = None, community_chat_id: int | None = None,
 ) -> dict:
     """Резервирует место автора, а для вызова по нику — также место соперника.
 
@@ -1386,15 +1414,16 @@ async def create_duel_challenge(
         ) as cur:
             if cur.rowcount == 0:
                 raise ValueError("player_busy")
-    if verified_recipient is not None:
-        if target is None:
-            raise ValueError("invalid_nickname")
+    if (verified_recipient is not None and not target) or (community_chat_id is not None and target):
+        raise ValueError("invalid_nickname")
+    destination = verified_recipient if target else community_chat_id
+    if destination is not None:
         await _db.execute(
             "INSERT INTO duel_notifications(duel_id, event_key, recipient_id, state, started_at) "
-            "VALUES (?, 'invite', ?, 'sending', ?)", (duel_id, verified_recipient, now),
+            "VALUES (?, 'invite', ?, 'sending', ?)", (duel_id, destination, now),
         )
     async with _db.execute("SELECT * FROM duels WHERE id = ?", (duel_id,)) as cur:
-        return {**dict(await cur.fetchone()), "send_invite": verified_recipient is not None}
+        return {**dict(await cur.fetchone()), "send_invite": destination is not None}
 
 
 @_write
@@ -1404,7 +1433,7 @@ async def close_duel_challenge(duel_id: int, actor_id: int, action: str) -> str:
         raise ValueError("invalid_action")
     required_role = "author" if action == "cancel" else "opponent"
     async with _db.execute(
-        "SELECT d.status, d.reply_deadline FROM duels d JOIN duel_players p ON p.duel_id = d.id "
+        "SELECT d.mode, d.status, d.reply_deadline FROM duels d JOIN duel_players p ON p.duel_id = d.id "
         "WHERE d.id = ? AND p.user_id = ? AND p.role = ?", (duel_id, actor_id, required_role),
     ) as cur:
         duel = await cur.fetchone()
@@ -1419,6 +1448,8 @@ async def close_duel_challenge(duel_id: int, actor_id: int, action: str) -> str:
     status = "cancelled" if action == "cancel" else "declined"
     await _db.execute("UPDATE duels SET status = ?, closed_at = ? WHERE id = ?", (status, now, duel_id))
     await _db.execute("UPDATE duel_players SET released_at = ? WHERE duel_id = ?", (now, duel_id))
+    if duel["mode"] == "open":
+        await _queue_open_invite_cleanup(duel_id, now)
     return status
 
 
@@ -1441,7 +1472,7 @@ async def duel_invite_state(user_id: int, request_id: str | None = None) -> dict
     condition = "p.released_at IS NULL" if request_id is None else "d.author_id = ? AND d.request_id = ?"
     params = (user_id,) if request_id is None else (user_id, user_id, request_id)
     async with _db.execute(
-        "SELECT d.id, d.status, d.target_nickname, p.role, other.nickname AS peer, "
+        "SELECT d.id, d.mode, d.status, d.target_nickname, p.role, other.nickname AS peer, "
         "n.state AS delivery FROM duels d JOIN duel_players p ON p.duel_id = d.id "
         "LEFT JOIN duel_players other ON other.duel_id = d.id AND other.role != p.role "
         "LEFT JOIN duel_notifications n ON n.duel_id = d.id AND n.event_key = 'invite' "
@@ -1458,8 +1489,11 @@ async def _finish_invite(duel_id: int, message_id: int | None, error: str | None
         "WHERE duel_id = ? AND event_key = 'invite' AND state = 'sending'",
         ("failed" if error else "sent", now, message_id, error, duel_id),
     ) as cur:
-        if not cur.rowcount or not error:
+        if not cur.rowcount:
             return
+    if not error:
+        await _queue_open_invite_cleanup(duel_id, now)
+        return
     async with _db.execute(
         "UPDATE duels SET status = 'cancelled', closed_at = ? WHERE id = ? AND status = 'pending'",
         (now, duel_id),
@@ -1477,8 +1511,11 @@ async def finish_duel_invite(duel_id: int, *, message_id: int | None = None, err
 
 @_write
 async def recover_duel_invitations():
+    # Удаление поста можно безопасно повторить после перезапуска.
+    await _db.execute("UPDATE duel_notifications SET state='pending' "
+                      "WHERE event_key='delete_invite' AND state='sending'")
     await _db.execute("UPDATE duel_notifications SET state='failed',finished_at=?,error=? "
-                      "WHERE event_key LIKE 'result:%' AND state='sending'",
+                      "WHERE (event_key LIKE 'result:%' OR event_key='open_closed') AND state='sending'",
                       (time.time_ns() // 1_000_000, "Результат отправки неизвестен"))
     async with _db.execute("SELECT duel_id FROM duel_notifications WHERE event_key = 'invite' "
                            "AND state = 'sending'") as cur:
@@ -1487,23 +1524,64 @@ async def recover_duel_invitations():
         await _finish_invite(row["duel_id"], None, "Результат отправки неизвестен")
 
 
+async def _open_offer(duel_id, user_id):
+    async with _db.execute(
+        "SELECT d.author_id, d.status, d.accepted_at, a.nickname AS author, o.user_id AS opponent_id "
+        "FROM duels d JOIN duel_players a ON a.duel_id=d.id AND a.role='author' "
+        "LEFT JOIN duel_players o ON o.duel_id=d.id AND o.role='opponent' "
+        "WHERE d.id=? AND d.mode='open' AND d.practice_day IS NULL", (duel_id,),
+    ) as cur:
+        offer = await cur.fetchone()
+    if not offer:
+        raise ValueError("duel_not_found")
+    if offer["author_id"] == user_id:
+        raise ValueError("self_challenge")
+    if offer["accepted_at"] is not None and offer["opponent_id"] != user_id:
+        raise ValueError("already_taken")
+    if offer["status"] == "pending":
+        async with _db.execute("SELECT 1 FROM duel_players WHERE user_id=? AND released_at IS NULL",
+                               (user_id,)) as cur:
+            if await cur.fetchone():
+                raise ValueError("player_busy")
+    return dict(offer)
+
+
 @_write
-async def accept_duel(duel_id: int, opponent_id: int, rounds: dict) -> dict:
-    """Только адресат может принять вызов. Набор один на двоих до конца игры."""
+async def open_duel_offer(duel_id, user_id):
+    await _expire_pending(time.time_ns() // 1_000_000)
+    return await _open_offer(duel_id, user_id)
+
+
+@_write
+async def accept_duel(duel_id: int, opponent_id: int, rounds: dict, *, open_invite=False) -> dict:
+    """Подтверждение, занятие места и выдача общего набора заданий атомарны."""
     now = time.time_ns() // 1_000_000
     await _expire_pending(now)
-    async with _db.execute(
-        "SELECT d.author_id, d.status FROM duels d JOIN duel_players p ON p.duel_id=d.id "
-        "WHERE d.id=? AND p.role='opponent' AND p.user_id=?", (duel_id, opponent_id),
-    ) as cur:
-        duel = await cur.fetchone()
+    if open_invite:
+        duel = await _open_offer(duel_id, opponent_id)
+    else:
+        async with _db.execute(
+            "SELECT d.author_id, d.status FROM duels d JOIN duel_players p ON p.duel_id=d.id "
+            "WHERE d.id=? AND d.mode='direct' AND p.role='opponent' AND p.user_id=?", (duel_id, opponent_id),
+        ) as cur:
+            duel = await cur.fetchone()
     if not duel:
         raise ValueError("duel_not_found")
     if duel["status"] != "pending":
         return {"status": duel["status"], "started": False}
+    if open_invite:
+        async with _db.execute(
+            "INSERT INTO duel_players(duel_id,user_id,role,nickname) "
+            "SELECT ?,user_id,'opponent',username FROM users WHERE user_id=? AND is_subscribed=1 AND username!=''",
+            (duel_id, opponent_id),
+        ) as cur:
+            if not cur.rowcount:
+                raise ValueError("opponent_unavailable")
     await _make_tasks(duel_id, rounds, duel["author_id"], opponent_id)
     await _db.execute("UPDATE duels SET status='active', accepted_at=?, play_deadline=? WHERE id=?",
                       (now, now + 86_400_000, duel_id))
+    if open_invite:
+        await _queue_open_invite_cleanup(duel_id, now)
     return {"status": "active", "started": True, "author_id": duel["author_id"]}
 
 
@@ -1812,10 +1890,34 @@ async def claim_duel_results():
 
 
 @_write
-async def finish_duel_result_message(duel_id, user_id, message_id, error):
-    await _db.execute("UPDATE duel_notifications SET state=?,finished_at=?,message_id=?,error=? "
+async def claim_open_invite_event():
+    now = time.time_ns() // 1_000_000
+    async with _db.execute(
+        "SELECT n.duel_id,n.event_key,n.recipient_id,n.message_id,d.status,i.finished_at AS posted_at "
+        "FROM duel_notifications n JOIN duels d ON d.id=n.duel_id "
+        "JOIN duel_notifications i ON i.duel_id=d.id AND i.event_key='invite' "
+        "WHERE n.event_key IN ('delete_invite','open_closed') AND n.state='pending' AND n.started_at<=? "
+        "ORDER BY n.started_at,n.rowid LIMIT 1", (now,),
+    ) as cur:
+        event = await cur.fetchone()
+    if event:
+        await _db.execute("UPDATE duel_notifications SET state='sending',started_at=? WHERE duel_id=? AND event_key=?",
+                          (now, event["duel_id"], event["event_key"]))
+        return dict(event)
+
+
+@_write
+async def retry_invite_cleanup(duel_id, delay, error):
+    await _db.execute("UPDATE duel_notifications SET state='pending',started_at=?,error=? "
+                      "WHERE duel_id=? AND event_key='delete_invite'",
+                      (time.time_ns() // 1_000_000 + delay * 1000, error, duel_id))
+
+
+@_write
+async def finish_duel_event(duel_id, event_key, message_id, error):
+    await _db.execute("UPDATE duel_notifications SET state=?,finished_at=?,message_id=COALESCE(?,message_id),error=? "
                       "WHERE duel_id=? AND event_key=?", ("failed" if error else "sent",
-                      time.time_ns() // 1_000_000, message_id, error, duel_id, f"result:{user_id}"))
+                      time.time_ns() // 1_000_000, message_id, error, duel_id, event_key))
 
 async def _season_players(at, through=None):
     season, start, end = season_at(at)

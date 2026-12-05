@@ -1,10 +1,11 @@
 """Проверки жизненного цикла приглашения на временной БД."""
 import asyncio
 import tempfile
+import time
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from database import db
 
@@ -51,6 +52,81 @@ class ChallengeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await db.close_duel_challenge(open_duel["id"], other, "cancel"), "cancelled")
         async with db._db.execute("SELECT COUNT(*) FROM duels") as cur:
             self.assertEqual((await cur.fetchone())[0], 2)
+
+    async def test_open_offer_eligibility_and_rollback(self):
+        duel_id = (await db.create_duel_challenge(1, "open", community_chat_id=-100))["id"]
+        with self.assertRaisesRegex(ValueError, "self_challenge"):
+            await db.open_duel_offer(duel_id, 1)
+        busy = await db.create_duel_challenge(2, "direct", opponent_nickname="Other")
+        for uid in (2, 3):
+            with self.assertRaisesRegex(ValueError, "player_busy"):
+                await db.open_duel_offer(duel_id, uid)
+            with self.assertRaisesRegex(ValueError, "player_busy"):
+                await db.accept_duel(duel_id, uid, {}, open_invite=True)
+        with self.assertRaisesRegex(ValueError, "duel_not_found"):
+            await db.open_duel_offer(busy["id"], 3)
+        await db.close_duel_challenge(busy["id"], 2, "cancel")
+        with self.assertRaisesRegex(ValueError, "content_unavailable"):
+            await db.accept_duel(duel_id, 2, {}, open_invite=True)
+        self.assertIsNone(await db.duel_invite_state(2))
+        self.assertEqual((await db.open_duel_offer(duel_id, 3))["status"], "pending")
+
+    async def test_cancel_during_publication_then_retry_cleanup_after_restart(self):
+        from duel import process_open_invite_event
+
+        duel_id = (await db.create_duel_challenge(1, "open", community_chat_id=-100))["id"]
+        await db.close_duel_challenge(duel_id, 1, "cancel")
+        self.assertIsNone(await db.claim_open_invite_event())
+        await db.finish_duel_invite(duel_id, message_id=42)
+        self.assertEqual((await db.claim_open_invite_event())["event_key"], "delete_invite")
+        await db.close_db()
+        await db.init_db()
+        bot = AsyncMock()
+        bot.delete_messages.side_effect = asyncio.TimeoutError()
+        bot.send_message.return_value.message_id = 43
+        self.assertTrue(await process_open_invite_event(bot))
+        self.assertTrue(await process_open_invite_event(bot))
+        bot.send_message.assert_awaited_once_with(1, "Твой открытый вызов отменён.")
+        self.assertFalse(await process_open_invite_event(bot))
+        bot.delete_messages.side_effect = None
+        with patch.object(db.time, "time_ns", return_value=time.time_ns() + 31_000_000_000):
+            self.assertTrue(await process_open_invite_event(bot))
+            self.assertFalse(await process_open_invite_event(bot))
+        self.assertEqual(bot.delete_messages.await_count, 2)
+        bot.delete_messages.assert_awaited_with(chat_id=-100, message_ids=[42])
+        self.assertEqual((await db.open_duel_offer(duel_id, 3))["status"], "cancelled")
+
+    async def test_expired_open_invite_releases_author_and_queues_cleanup(self):
+        from duel import process_open_invite_event
+
+        duel_id = (await db.create_duel_challenge(1, "open", community_chat_id=-100))["id"]
+        await db.finish_duel_invite(duel_id, message_id=42)
+        bot = AsyncMock()
+        bot.send_message.return_value.message_id = 43
+        with patch.object(db.time, "time_ns", return_value=time.time_ns() + 86_401_000_000_000):
+            self.assertEqual((await db.accept_duel(duel_id, 2, {}, open_invite=True))["status"], "expired")
+            self.assertIsNone(await db.duel_invite_state(1))
+            self.assertTrue(await process_open_invite_event(bot))
+            self.assertTrue(await process_open_invite_event(bot))
+            self.assertFalse(await process_open_invite_event(bot))
+        bot.delete_messages.assert_awaited_once_with(chat_id=-100, message_ids=[42])
+        bot.send_message.assert_awaited_once_with(1, "За сутки никто не принял твой открытый вызов.")
+
+    async def test_group_messages_never_trigger_private_gate_or_menu(self):
+        from aiogram.types import CallbackQuery, Message
+        from middlewares.subscription import SubscriptionMiddleware
+
+        user = {"id": 4, "is_bot": False, "first_name": "Rock"}
+        message = Message.model_validate({"message_id": 1, "date": 1, "from": user,
+                                          "chat": {"id": -100, "type": "supergroup"}, "text": "/start duel_1"})
+        callback = CallbackQuery.model_validate({"id": "test", "from": user, "chat_instance": "chat",
+                                                 "message": message, "data": "duel:o:1"})
+        handler, bot = AsyncMock(), AsyncMock()
+        for event in (message, callback):
+            await SubscriptionMiddleware()(handler, event, {"bot": bot})
+        handler.assert_not_awaited()
+        bot.get_chat_member.assert_not_awaited()
+        self.assertFalse(await db.duel_user_known(4))
 
     async def test_duel_report_windows_and_modes(self):
         midnight = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)

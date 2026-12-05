@@ -1,4 +1,4 @@
-"""Личные приглашения в рок-дуэль через Telegram Mini App."""
+"""Личные и открытые приглашения в рок-дуэль через Telegram Mini App."""
 import asyncio
 from contextlib import suppress
 import logging
@@ -8,13 +8,14 @@ from html import escape
 
 from aiohttp import web
 from aiogram import Bot
-from aiogram.exceptions import TelegramAPIError
+from aiogram.exceptions import TelegramAPIError, TelegramNetworkError, TelegramRetryAfter, TelegramServerError
+from aiogram.utils.deep_linking import create_start_link
 
 import config
 import webapp_auth
 from database import db
 from duel_content import cover_catalog, cover_path, intro_catalog, intro_path, load_rounds
-from keyboards.kb import duel_invite_kb, duel_play_kb
+from keyboards.kb import duel_invite_kb, duel_play_kb, duel_public_kb
 from middlewares.subscription import member_is_subscribed
 
 logger = logging.getLogger(__name__)
@@ -94,7 +95,7 @@ async def bootstrap(request):
     state = await db.duel_invite_state(uid)
     if state and state["status"] == "active":
         state = await db.duel_game_state(state["id"], uid)
-    return response(duel=state)
+    return response(duel=state, open_challenges_enabled=config.COMMUNITY_CHAT_ID is not None)
 
 
 async def practice(request):
@@ -126,45 +127,61 @@ async def invite_response(state, user_id):
     return response(duel=state)
 
 
-async def challenge(request):
-    try:
-        body = await request.json()
-    except (ValueError, UnicodeError):
-        body = None
-    if not isinstance(body, dict) or body.get("mode") != "direct" or "rematch_of" in body:
-        raise DuelError(400, "invalid_request", "Выбери личный вызов по нику.")
-    nickname = body.get("nickname")
-    request_id = body.get("request_id")
-    if not isinstance(nickname, str) or not re.fullmatch(r"@?[a-zA-Z0-9_]{1,32}", nickname.strip()):
-        raise DuelError(400, "invalid_nickname", "Введи ник соперника в Telegram.")
-    if not isinstance(request_id, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", request_id):
-        raise DuelError(400, "invalid_request_id", "Открой форму вызова заново.")
-    user = request["duel_user"]
-    target = nickname.strip().removeprefix("@").lower()
-    previous = await db.duel_invite_state(user.id, request_id)
-    if previous:
-        if previous["target_nickname"] != target:
-            raise DuelError(409, "request_conflict", "Этот запрос уже использован для другого вызова.")
-        return await invite_response(previous, user.id)
+async def direct_recipient(bot, user_id, target):
     recipient = await db.duel_recipient_id(target)
     unavailable = DuelError(404, "opponent_unavailable", "Соперник не найден. Попроси его нажать /start в боте.")
     if recipient is None:
         raise unavailable
-    if recipient == user.id:
+    if recipient == user_id:
         raise DuelError(400, "self_challenge", "Выбери другого игрока.")
-    bot = request.app[BOT]
     peer, subscribed = await check_member(bot, recipient)
     if not peer.username or peer.username.lower() != target:
         raise unavailable
     if not subscribed:
         raise DuelError(403, "opponent_unsubscribed", "Для дуэли сопернику нужна подписка на канал.")
+    return recipient
+
+
+async def challenge(request):
+    try:
+        body = await request.json()
+    except (ValueError, UnicodeError):
+        body = None
+    if not isinstance(body, dict) or body.get("mode") not in ("open", "direct") or "rematch_of" in body:
+        raise DuelError(400, "invalid_request", "Выбери способ отправки вызова.")
+    mode = body["mode"]
+    target = None
+    if mode == "direct":
+        nickname = body.get("nickname")
+        if not isinstance(nickname, str) or not re.fullmatch(r"@?[a-zA-Z0-9_]{1,32}", nickname.strip()):
+            raise DuelError(400, "invalid_nickname", "Введи ник соперника в Telegram.")
+        target = nickname.strip().removeprefix("@").lower()
+    elif "nickname" in body:
+        raise DuelError(400, "invalid_request", "Для открытого вызова ник соперника не нужен.")
+    request_id = body.get("request_id")
+    if not isinstance(request_id, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", request_id):
+        raise DuelError(400, "invalid_request_id", "Открой форму вызова заново.")
+    user = request["duel_user"]
+    previous = await db.duel_invite_state(user.id, request_id)
+    if previous:
+        if previous["target_nickname"] != target:
+            raise DuelError(409, "request_conflict", "Этот запрос уже использован для другого вызова.")
+        return await invite_response(previous, user.id)
+    bot = request.app[BOT]
+    chat_id = recipient = None
+    if mode == "open":
+        chat_id = config.COMMUNITY_CHAT_ID
+        if chat_id is None:
+            raise DuelError(503, "chat_unavailable", "Открытые вызовы в чат пока недоступны.")
+    else:
+        recipient = await direct_recipient(bot, user.id, target)
     try:
         duel = await db.create_duel_challenge(user.id, request_id, opponent_nickname=target,
-                                              verified_recipient=recipient)
+                                              verified_recipient=recipient, community_chat_id=chat_id)
     except ValueError as exc:
         code = str(exc)
         if code == "opponent_unavailable":
-            raise unavailable from exc
+            raise DuelError(404, code, "Соперник недоступен. Проверь его ник.") from exc
         errors = {"player_busy": "У одного из игроков уже есть вызов или дуэль.",
                   "request_conflict": "Этот запрос уже использован для другого вызова.",
                   "author_unavailable": "Переоткрой игру из меню бота."}
@@ -172,11 +189,18 @@ async def challenge(request):
 
     if duel["send_invite"]:
         try:
-            message = await bot.send_message(
-                recipient, f"⚔️ @{escape(user.username)} вызывает тебя на рок-дуэль!\n\n"
-                "Угадай исполнителей, песни и героев рок-баек, расставь группы по году основания. До одиннадцати заданий.",
-                reply_markup=duel_invite_kb(duel["id"]),
-            )
+            if mode == "open":
+                link = await create_start_link(bot, f"duel_{duel['id']}")
+                message = await bot.send_message(
+                    chat_id, f"⚔️ @{escape(user.username)} бросает открытый вызов на рок-дуэль! Кто примет?",
+                    reply_markup=duel_public_kb(link), message_thread_id=config.COMMUNITY_CHAT_THREAD_ID,
+                )
+            else:
+                message = await bot.send_message(
+                    recipient, f"⚔️ @{escape(user.username)} вызывает тебя на рок-дуэль!\n\n"
+                    "Угадай исполнителей, песни и героев рок-баек, расставь группы по году основания. До одиннадцати заданий.",
+                    reply_markup=duel_invite_kb(duel["id"]),
+                )
         except (TelegramAPIError, asyncio.TimeoutError) as exc:
             logger.warning("Не удалось отправить приглашение в дуэль %s: %s", duel["id"], type(exc).__name__)
             await db.finish_duel_invite(duel["id"], error=type(exc).__name__)
@@ -238,10 +262,43 @@ async def game_request(request):
         raise DuelError(status, str(exc), message) from exc
 
 
+async def process_open_invite_event(bot):
+    event = await db.claim_open_invite_event()
+    if not event:
+        return False
+    duel_id, key = event["duel_id"], event["event_key"]
+    mid = error = None
+    if key == "delete_invite":
+        try:
+            # deleteMessages также успешно закрывает очистку уже удалённого поста.
+            await bot.delete_messages(chat_id=event["recipient_id"], message_ids=[event["message_id"]])
+        except (TelegramRetryAfter, TelegramNetworkError, TelegramServerError, asyncio.TimeoutError) as exc:
+            delay = exc.retry_after if isinstance(exc, TelegramRetryAfter) else 30
+            if time.time_ns() // 1_000_000 + delay * 1000 < event["posted_at"] + 48 * 3_600_000:
+                await db.retry_invite_cleanup(duel_id, delay, type(exc).__name__)
+                return True
+            error = str(exc)
+        except TelegramAPIError as exc:
+            error = str(exc)
+    else:
+        text = ("За сутки никто не принял твой открытый вызов." if event["status"] == "expired"
+                else "Твой открытый вызов отменён.")
+        try:
+            message = await bot.send_message(event["recipient_id"], text)
+            mid = message.message_id
+        except (TelegramAPIError, asyncio.TimeoutError) as exc:
+            error = type(exc).__name__
+    if error:
+        logger.warning("Не удалось обработать %s для дуэли %s: %s", key, duel_id, error)
+    await db.finish_duel_event(duel_id, key, mid, error)
+    return True
+
+
 async def result_service(app):
     async def work():
         while True:
             try:
+                processed = await process_open_invite_event(app[BOT])
                 pending = await db.claim_duel_results()
                 if pending:
                     uid, game = pending
@@ -264,7 +321,9 @@ async def result_service(app):
                         mid = sent.message_id
                     except (TelegramAPIError, asyncio.TimeoutError) as exc:
                         error = type(exc).__name__
-                    await db.finish_duel_result_message(game["id"], uid, mid, error)
+                    await db.finish_duel_event(game["id"], f"result:{uid}", mid, error)
+                    continue
+                if processed:
                     continue
             except Exception:
                 logger.exception("Ошибка обслуживания дуэлей")

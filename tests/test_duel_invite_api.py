@@ -1,4 +1,4 @@
-"""Личный вызов через настоящее приложение и SQLite с тестовым Telegram."""
+"""Приглашения через настоящее приложение и SQLite с тестовым Telegram."""
 import asyncio
 import hashlib
 import hmac
@@ -16,6 +16,7 @@ from aiogram.enums import ChatMemberStatus
 from aiogram.types import User
 
 import config
+import duel
 import server
 from database import db
 from keyboards.kb import back_to_menu_kb, main_menu_kb
@@ -45,13 +46,110 @@ class InviteApiTests(unittest.IsolatedAsyncioTestCase):
             user=self.users[uid], status=ChatMemberStatus.MEMBER,
         )
         self.bot.send_message.return_value = SimpleNamespace(message_id=123)
-        self.client = TestClient(TestServer(server.create_app(self.bot)))
+        # Очередь в тестах обрабатывается явно, в том числе при имитации перезапуска БД.
+        app = server.create_app()
+        app[duel.BOT] = self.bot
+        self.client = TestClient(TestServer(app))
         self.addAsyncCleanup(self.client.close)
         await self.client.start_server()
 
     async def invite(self, key="req1", nickname="@boris", uid=1):
         return await self.client.post("/api/duel/challenges", headers=signed_header(uid),
                                       json={"mode": "direct", "nickname": nickname, "request_id": key})
+
+    async def open_invite(self, key="open", **fields):
+        return await self.client.post("/api/duel/challenges", headers=signed_header(1),
+                                      json={"mode": "open", "request_id": key, **fields})
+
+    async def test_open_post_and_first_private_confirmation(self):
+        from aiogram.filters import CommandObject
+        from handlers.start import cmd_start
+        from handlers.duel import accept
+
+        self.enterContext(patch.object(config, "COMMUNITY_CHAT_ID", -1001234567890))
+        self.enterContext(patch.object(config, "COMMUNITY_CHAT_THREAD_ID", 27))
+        self.enterContext(patch.object(config, "WEBAPP_URL", "https://example.org"))
+        self.bot.me.return_value = SimpleNamespace(username="rock_test_bot")
+        res = await self.client.get("/api/duel/bootstrap", headers=signed_header(1))
+        self.assertTrue((await res.json())["open_challenges_enabled"])
+        first, retry = await asyncio.gather(self.open_invite(), self.open_invite())
+        games = [(await r.json())["duel"] for r in (first, retry)]
+        duel_id = games[0]["id"]
+        self.assertEqual(games[1]["id"], duel_id)
+        self.assertEqual(games[0]["mode"], "open")
+        self.bot.send_message.assert_awaited_once()
+        post = self.bot.send_message.await_args
+        self.assertEqual(post.args[0], -1001234567890)
+        self.assertEqual(post.kwargs["message_thread_id"], 27)
+        link = post.kwargs["reply_markup"].inline_keyboard[0][0].url
+        self.assertEqual(link, f"https://t.me/rock_test_bot?start=duel_{duel_id}")
+        self.assertEqual((await self.invite(key="open")).status, 409)
+
+        self.users[3] = User(id=3, first_name="New", username="New", is_bot=False)
+        command = CommandObject(command="start", args=link.split("?start=")[1])
+        callbacks = []
+        for uid in (2, 3):
+            user = self.users[uid]
+            message = SimpleNamespace(from_user=user, bot=self.bot, answer=AsyncMock())
+            await cmd_start(message, command)
+            button = message.answer.await_args.kwargs["reply_markup"].inline_keyboard[0][0]
+            self.assertEqual(button.text, "Принять вызов @Alice")
+            callbacks.append(SimpleNamespace(from_user=user, bot=self.bot, data=button.callback_data,
+                                             message=AsyncMock(), answer=AsyncMock()))
+            self.assertIsNone(await db.duel_invite_state(uid))
+        await asyncio.gather(*(accept(cb) for cb in callbacks))
+        winner, loser = sorted(callbacks, key=lambda cb: cb.message.edit_text.await_count, reverse=True)
+        self.assertEqual(winner.message.edit_text.await_args.kwargs["reply_markup"].inline_keyboard[0][0].web_app.url,
+                         f"https://example.org/duel/?id={duel_id}")
+        self.assertIn("уже принят", loser.answer.await_args.args[0])
+        self.assertIsNone(await db.duel_invite_state(loser.from_user.id))
+        self.assertEqual((await db.duel_invite_state(1))["peer"], winner.from_user.username)
+        await accept(winner)
+        self.assertEqual(self.bot.send_message.await_count, 2)
+        self.assertTrue(await duel.process_open_invite_event(self.bot))
+        self.bot.delete_messages.assert_awaited_once_with(chat_id=-1001234567890, message_ids=[123])
+        self.assertFalse(await duel.process_open_invite_event(self.bot))
+
+    async def test_open_configuration_and_delivery_failure(self):
+        with patch.object(config, "COMMUNITY_CHAT_ID", None):
+            res = await self.client.get("/api/duel/bootstrap", headers=signed_header(1))
+            self.assertFalse((await res.json())["open_challenges_enabled"])
+            self.assertEqual((await (await self.open_invite()).json())["error"], "chat_unavailable")
+        with patch.object(config, "COMMUNITY_CHAT_ID", -123):
+            self.assertEqual((await self.open_invite(nickname="Boris")).status, 400)
+            self.bot.me.return_value = SimpleNamespace(username="rock_test_bot")
+            self.bot.send_message.side_effect = asyncio.TimeoutError()
+            for _ in range(2):
+                self.assertEqual((await (await self.open_invite()).json())["error"], "delivery_failed")
+        self.bot.send_message.assert_awaited_once()
+        self.assertIsNone(await db.duel_invite_state(1))
+        self.assertIsNone(await db.claim_open_invite_event())
+
+    async def test_open_gate_returns_to_same_invite(self):
+        from aiogram.filters import CommandObject
+        from handlers.start import cmd_start
+        from handlers.duel import accept
+
+        self.enterContext(patch.object(config, "COMMUNITY_CHAT_ID", -123))
+        self.bot.me.return_value = SimpleNamespace(username="rock_test_bot")
+        duel_id = (await (await self.open_invite()).json())["duel"]["id"]
+        command = CommandObject(command="start", args=f"duel_{duel_id}")
+        message = SimpleNamespace(from_user=self.users[2], bot=self.bot, answer=AsyncMock())
+        self.bot.get_chat_member.side_effect = None
+        member = SimpleNamespace(status=ChatMemberStatus.LEFT)
+        self.bot.get_chat_member.return_value = member
+        await cmd_start(message, command)
+        gate = self.bot.send_message.await_args.kwargs["reply_markup"]
+        self.assertEqual(gate.inline_keyboard[-1][0].url, f"https://t.me/rock_test_bot?start=duel_{duel_id}")
+        member.status = ChatMemberStatus.MEMBER
+        await cmd_start(message, command)
+        button = message.answer.await_args.kwargs["reply_markup"].inline_keyboard[0][0]
+        member.status = ChatMemberStatus.LEFT
+        cb = SimpleNamespace(from_user=self.users[2], bot=self.bot, answer=AsyncMock(), data=button.callback_data)
+        await accept(cb)
+        self.assertEqual(self.bot.send_message.await_args.kwargs["reply_markup"], gate)
+        self.assertIsNone(await db.duel_invite_state(2))
+        self.assertEqual((await db.duel_invite_state(1))["status"], "pending")
 
     async def test_menu_page_delivery_and_retry(self):
         for menu in (main_menu_kb(), back_to_menu_kb()):

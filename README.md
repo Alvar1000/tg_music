@@ -130,6 +130,8 @@ python main.py
 | `CHANNEL_ID` | `@username` или числовой `-100...` (обязательно) |
 | `CHANNEL_URL` | ссылка на канал (кнопка «Подписаться») |
 | `COMMUNITY_CHAT_URL` | ссылка на чат сообщества |
+| `COMMUNITY_CHAT_ID` | числовой ID группы для открытых рок-дуэлей, например `-1001234567890`. Кнопка появляется при заданном ID. Боту нужно право отправлять сообщения в группу |
+| `COMMUNITY_CHAT_THREAD_ID` | необязательный ID темы в этой группе для публикации вызовов |
 | `YANDEX_PLAYLIST_URL` | ссылка на плейлист дня |
 | `ADMIN_IDS` | id админов через запятую |
 | `RESET_FACTS_WHEN_DONE` | `true` — крутить факты по кругу; `false` — показать «закончились» |
@@ -516,7 +518,7 @@ async def main() -> None:
 Или вручную: **Render Dashboard → New → Blueprint → выбрать этот репозиторий**.
 Render прочитает `render.yaml`, создаст веб-сервис + диск + переменные и **один раз
 спросит значения секретов** (`BOT_TOKEN`, `CHANNEL_ID`, `CHANNEL_URL`, `COMMUNITY_CHAT_URL`,
-`ADMIN_IDS`, `DASHBOARD_TOKEN` — они помечены `sync: false` и в git не хранятся). Пути
+`COMMUNITY_CHAT_ID`, `COMMUNITY_CHAT_THREAD_ID`, `ADMIN_IDS`, `DASHBOARD_TOKEN` — они помечены `sync: false` и в git не хранятся). Пути
 `DB_PATH` и `PLAYLISTS_PATH` уже прописаны в файле; `WEBAPP_URL` для кнопок мини-игр
 Render заполняет сам через `RENDER_EXTERNAL_URL` (см. «Мини-игра «Найди группу»» выше).
 

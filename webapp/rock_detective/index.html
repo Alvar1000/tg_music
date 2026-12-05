@@ -129,6 +129,7 @@
   ol { padding: 0; margin: 0; list-style: none; }
   li + li, ol:not(:empty) + .tiles { margin-top: 11px; }
   .band { display: block; font-size: .92rem; margin: 0 0 5px 2px; }
+  .band-note { color: var(--muted); font-weight: 400; }
   .tile {
     display: grid;
     place-items: center;
@@ -266,7 +267,7 @@
     switch (key) {
       case 'country': return catalog.countries[value][short ? 1 : 0];
       case 'genre': return catalog.genres[value][0];
-      case 'active': return value ? 'активна' : 'распалась';
+      case 'active': return value ? 'активна' : 'неактивна';
       case 'members': return value >= 5 ? '5+' : String(value);
       default: return String(value);
     }
@@ -276,11 +277,15 @@
     return fields.map(([key]) => {
       const value = band[key];
       const answer = trainingAnswer[key];
+      if (key === 'genre') {
+        const targetGenres = [answer, ...(trainingAnswer.secondary_genres ?? [])];
+        const match = [value, ...(band.secondary_genres ?? [])].find(genre => targetGenres.includes(genre));
+        return {grade: match ? 'exact' : 'far', arrow: '', genre: match ?? value};
+      }
       if (value === answer) return {grade: 'exact', arrow: ''};
-      if (key === 'country' || key === 'genre') {
-        const data = key === 'country' ? catalog.countries : catalog.genres;
-        const group = key === 'country' ? 2 : 1;
-        return {grade: data[value][group] === data[answer][group] ? 'close' : 'far', arrow: ''};
+      if (key === 'country') {
+        const countries = catalog.countries;
+        return {grade: countries[value][2] === countries[answer][2] ? 'close' : 'far', arrow: ''};
       }
       if (key === 'active') return {grade: 'far', arrow: ''};
       const close = Math.abs(answer - value) <= (key === 'debut' ? 5 : 1);
@@ -324,15 +329,23 @@
     const name = document.createElement('strong');
     name.className = 'band';
     name.textContent = guess.name;
+    if (guess.name !== state.answer && guess.tiles.every(tile => tile.grade === 'exact')) {
+      const note = document.createElement('small');
+      note.className = 'band-note';
+      note.textContent = ' · Другая группа с теми же признаками';
+      name.append(note);
+    }
     const tiles = document.createElement('div');
     tiles.className = 'tiles';
     const band = catalog.bands.find(item => item.name === guess.name);
     for (const [index, [key, label]] of fields.entries()) {
       const tile = document.createElement('span');
-      const {grade, arrow} = guess.tiles[index];
+      const {grade, arrow, genre} = guess.tiles[index];
+      const shown = genre ? {genre} : band;
+      const genreMiss = key === 'genre' && grade === 'far';
       tile.className = `tile ${grade}`;
-      tile.textContent = valueFor(band, key, true) + arrow;
-      tile.setAttribute('aria-label', `${label}: ${valueFor(band, key)}${arrow}, ${grades[grade]}`);
+      tile.textContent = valueFor(shown, key, true) + (genreMiss ? ' · мимо' : arrow);
+      tile.setAttribute('aria-label', `${label}: ${valueFor(shown, key)}${arrow}, ${genreMiss ? 'мимо' : grades[grade]}`);
       tiles.append(tile);
     }
     row.append(name, tiles);

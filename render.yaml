@@ -45,6 +45,10 @@ services:
         sync: false
       - key: COMMUNITY_CHAT_URL
         sync: false
+      - key: COMMUNITY_CHAT_ID
+        sync: false
+      - key: COMMUNITY_CHAT_THREAD_ID
+        sync: false
       - key: ADMIN_IDS
         sync: false
       - key: DASHBOARD_TOKEN

@@ -8,7 +8,7 @@ import logging
 from typing import Any, Awaitable, Callable
 
 from aiogram import BaseMiddleware
-from aiogram.enums import ChatMemberStatus
+from aiogram.enums import ChatMemberStatus, ChatType
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 from aiogram.types import CallbackQuery, Message, TelegramObject
 
@@ -77,6 +77,10 @@ class SubscriptionMiddleware(BaseMiddleware):
         data: dict[str, Any],
     ) -> Any:
         bot = data["bot"]
+        # Бот ведёт игру в личке. Сообщения группы, включая /start, остаются без ответа.
+        message = event.message if isinstance(event, CallbackQuery) else event
+        if message is not None and message.chat.type != ChatType.PRIVATE:
+            return None
         # Мидлварь стоит на message/callback_query, поэтому from_user всегда есть.
         user = event.from_user
         if user is None:
@@ -89,7 +93,7 @@ class SubscriptionMiddleware(BaseMiddleware):
             return await handler(event, data)
 
         # Принятие само проверяет подписку и показывает гейт отдельным сообщением.
-        if isinstance(event, CallbackQuery) and (event.data or "").startswith("duel:a:"):
+        if isinstance(event, CallbackQuery) and (event.data or "").startswith(("duel:a:", "duel:o:")):
             return await handler(event, data)
 
         # Админов не запираем, иначе они не смогут вызвать /stats.
