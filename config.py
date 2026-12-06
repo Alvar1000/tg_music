@@ -68,6 +68,7 @@ if _community_topic and COMMUNITY_CHAT_THREAD_ID is None:
 YANDEX_PLAYLIST_URL = os.getenv("YANDEX_PLAYLIST_URL", "").strip()
 ADMIN_IDS = _parse_admin_ids(os.getenv("ADMIN_IDS", ""))
 RESET_FACTS_WHEN_DONE = _parse_bool(os.getenv("RESET_FACTS_WHEN_DONE"), False)
+ROCK_DETECTIVE_PUBLIC = _parse_bool(os.getenv("ROCK_DETECTIVE_PUBLIC"))
 
 # Картинка-баннер для главного меню: путь к файлу или URL. Если пусто — бот сам
 # ищет content/menu.jpg (а также menu.png/menu.jpeg/menu.webp).

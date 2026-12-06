@@ -42,7 +42,9 @@ async def tests_menu(callback: CallbackQuery, state: FSMContext) -> None:
     await state.clear()
     await callback.answer()
     rockle_url = f"{config.WEBAPP_URL}/rockle/" if config.WEBAPP_URL else None
-    detective_url = f"{config.WEBAPP_URL}/rock-detective/" if config.WEBAPP_URL else None
+    detective_url = None
+    if config.WEBAPP_URL and (config.ROCK_DETECTIVE_PUBLIC or callback.from_user.id in config.ADMIN_IDS):
+        detective_url = f"{config.WEBAPP_URL}/rock-detective/"
     await safe_edit(callback, "🧠 <b>Тесты</b>\n\nВыбирай:", tests_menu_kb(rockle_url, detective_url))
 
 

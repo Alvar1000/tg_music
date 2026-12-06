@@ -9,6 +9,7 @@ services:
   - type: web                          # веб-сервис: long polling бота + aiohttp-сервер мини-игры
                                         # в одном процессе (см. server.py — почему не отдельный сервис)
     name: blackmagicwoman-bot
+    branch: main
     runtime: python
     plan: starter                      # платный тариф ($7) — нужен для web-сервиса и диска
     region: frankfurt                  # ближе к EU; можно oregon/ohio/virginia/singapore
@@ -29,6 +30,8 @@ services:
       - key: PLAYLISTS_PATH
         value: /data/playlists.json
       - key: RESET_FACTS_WHEN_DONE
+        value: "false"
+      - key: ROCK_DETECTIVE_PUBLIC
         value: "false"
       # WEBAPP_URL не задаём явно — Render сам прокидывает RENDER_EXTERNAL_URL
       # с публичным адресом сервиса, config.py берёт его как фолбэк (см. комментарий там).
