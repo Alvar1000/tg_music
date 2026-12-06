@@ -31,8 +31,6 @@ services:
         value: /data/playlists.json
       - key: RESET_FACTS_WHEN_DONE
         value: "false"
-      - key: ROCK_DETECTIVE_PUBLIC
-        value: "false"
       # WEBAPP_URL не задаём явно — Render сам прокидывает RENDER_EXTERNAL_URL
       # с публичным адресом сервиса, config.py берёт его как фолбэк (см. комментарий там).
       # Зафиксировать версию Python (по желанию) — раскомментируй с доступной на Render:

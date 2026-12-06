@@ -88,7 +88,7 @@ def fact_kb() -> InlineKeyboardMarkup:
     ])
 
 
-def tests_menu_kb(rockle_url: str | None = None, detective_url: str | None = None) -> InlineKeyboardMarkup:
+def tests_menu_kb(rockle_url: str | None = None) -> InlineKeyboardMarkup:
     """rockle_url — ссылка на мини-игру «Найди группу» (config.WEBAPP_URL). Пусто —
     кнопка не показывается (например, при локальном запуске без HTTPS-адреса).
 
@@ -105,8 +105,6 @@ def tests_menu_kb(rockle_url: str | None = None, detective_url: str | None = Non
     ]
     if rockle_url:
         rows.append([InlineKeyboardButton(text="🧩 Найди группу (афиша дня)", web_app=WebAppInfo(url=rockle_url))])
-    if detective_url:
-        rows.append([InlineKeyboardButton(text="🔎 Рок-детектив", web_app=WebAppInfo(url=detective_url))])
     rows.append([_back_button()])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
