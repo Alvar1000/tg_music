@@ -160,7 +160,7 @@ async def release_impact(request: web.Request) -> web.Response:
     if release is None:
         return web.json_response({"error": "not_found"}, status=404)
     metric = request.query.get("metric", "dau")
-    window_days = _clamp(request.query.get("window_days"), 7, 1, 60)
+    window_days = _clamp(request.query.get("window_days"), 14, 1, 60)
     try:
         impact = await _compute_impact(release, metric, window_days)
     except ValueError:

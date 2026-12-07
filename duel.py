@@ -8,7 +8,7 @@ from html import escape
 
 from aiohttp import web
 from aiogram import Bot
-from aiogram.exceptions import TelegramAPIError, TelegramNetworkError, TelegramRetryAfter, TelegramServerError
+from aiogram.exceptions import TelegramAPIError, TelegramBadRequest, TelegramNetworkError, TelegramRetryAfter, TelegramServerError
 from aiogram.utils.deep_linking import create_start_link
 
 import config
@@ -202,8 +202,12 @@ async def challenge(request):
                     reply_markup=duel_invite_kb(duel["id"]),
                 )
         except (TelegramAPIError, asyncio.TimeoutError) as exc:
-            logger.warning("Не удалось отправить приглашение в дуэль %s: %s", duel["id"], type(exc).__name__)
-            await db.finish_duel_invite(duel["id"], error=type(exc).__name__)
+            reason = type(exc).__name__
+            if isinstance(exc, TelegramBadRequest):
+                reason += f": {exc.message}"
+            logger.warning("Не удалось отправить приглашение в дуэль %s (режим %s, чат %s, тема %s): %s",
+                           duel["id"], mode, chat_id, config.COMMUNITY_CHAT_THREAD_ID if mode == "open" else None, reason)
+            await db.finish_duel_invite(duel["id"], error=reason)
         else:
             await db.finish_duel_invite(duel["id"], message_id=message.message_id)
     return await invite_response(await db.duel_invite_state(user.id, request_id), user.id)

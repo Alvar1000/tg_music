@@ -682,7 +682,7 @@
     if (chart) chart.update("none");
     var withImpact = await Promise.all(data.releases.map(async function (r) {
       try {
-        var impact = await apiFetch("/api/dashboard/releases/" + r.id + "/impact?metric=dau&window_days=7");
+        var impact = await apiFetch("/api/dashboard/releases/" + r.id + "/impact?metric=dau");
         return Object.assign({}, r, { impact: impact });
       } catch (err) {
         return Object.assign({}, r, { impact: null });

@@ -333,7 +333,7 @@ image file.
   `releases(id, label, kind, released_at, note, created_at)` exists purely because the
   owner types a label into a dashboard form when they ship something. The before/after
   traffic delta (`dashboard.py:_compute_impact()`) compares a metric's average (the page
-  asks for DAU over 7-day windows) in the N days before vs. after `released_at` — one
+  asks for DAU over 14-day windows) in the N days before vs. after `released_at` — one
   query per side via `db.get_daily_metric()`, which is also what powers every
   chart/sparkline (dispatches on a `metric` string: `"dau"`, `"new_users"`,
   `"feature:<name>"`, `"quiz:<name>"`, `"quiz_total"`, `"rockle_completed"`).
