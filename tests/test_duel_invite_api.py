@@ -525,6 +525,53 @@ class InviteApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(cancelled["duel"]["reason"], "content_unavailable")
         self.assertIsNone(await db.duel_invite_state(2))
 
+    async def test_absence_delivery_and_admin_report(self):
+        from duel_content import load_rounds
+        duel_id = await self.accept_game()
+        task = (await db.duel_game_state(duel_id, 1))["next_task"]
+        path = f"/api/duel/duels/{duel_id}/tasks/{task}"
+        opened = await self.client.post(path + "/open", headers=signed_header(1), json={})
+        question = (await opened.json())["task"]
+        start = question["shown_at"]
+        clock = self.enterContext(patch.object(db.time, "time_ns", return_value=(start + 20000) * 1_000_000))
+        left, returned = start + 1000, start + 19000
+
+        async def absence(begin, end=None, uid=1):
+            return await self.client.post(path + "/absence", headers=signed_header(uid),
+                                          json={"left_at": begin, "returned_at": end})
+
+        self.assertEqual((await self.client.post(path + "/absence", json={"left_at": left})).status, 401)
+        self.assertEqual((await absence(left, uid=2)).status, 409)  # Соперник ещё не открывал вопрос.
+        self.assertEqual((await absence(start - 1)).status, 409)
+        self.assertEqual((await absence(left, left - 1)).status, 400)
+        self.assertEqual((await absence(left)).status, 200)
+        player, = await db.get_duel_absence_summary(7)
+        self.assertEqual((player["returns"], player["latest"]["duration"]), (0, None))
+
+        rounds, artists = load_rounds()
+        right = next(c["artist"] for c in rounds["detective"].values() if c["facts"] == question["facts"])
+        wrong = next(k for k in artists if k != right)
+        await db.play_duel_task(duel_id, 1, task, rounds, artists, answer=wrong, request_id="first")
+        clock.return_value = (start + 30000) * 1_000_000
+        await db.play_duel_task(duel_id, 1, task, rounds, artists, answer=right, request_id="second")
+
+        # Задержавшийся возврат и повторная отправка сворачивания после ответа.
+        self.assertEqual((await absence(left, returned)).status, 200)
+        self.assertEqual((await absence(left)).status, 200)
+        self.assertEqual((await absence(start + 21000, start + 23000)).status, 200)
+        self.assertEqual((await absence(start + 25000, start + 29000)).status, 200)
+        clock.return_value += 10_000_000_000
+        self.assertEqual((await absence(start + 31000)).status, 409)
+        self.assertEqual(await db.get_duel_absence_summary(7), [
+            dict(nickname="Alice", questions=1, exits=3, returns=3, away_ms=24000, answers=2, correct=1,
+                 latest=dict(duel=duel_id, position=1, duration=4000, outcome="верно"))
+        ])
+        self.assertNotIn("absences", await db.duel_game_state(duel_id, 2))
+        practice = await db.daily_practice(1, rounds)
+        path = f"/api/duel/duels/{practice['id']}/tasks/{practice['next_task']}"
+        opened = await self.client.post(path + "/open", headers=signed_header(1), json={})
+        self.assertEqual((await absence((await opened.json())["task"]["shown_at"])).status, 409)
+
     async def test_three_misses_and_timeout_result_notifications(self):
         from duel_content import load_rounds
         cards, artists = load_rounds()

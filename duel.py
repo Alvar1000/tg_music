@@ -221,6 +221,24 @@ async def cancel(request):
     return response(status=status)
 
 
+async def task_absence(request):
+    try:
+        body = await request.json()
+    except (ValueError, UnicodeError):
+        body = None
+    left = body.get("left_at") if isinstance(body, dict) else None
+    returned = body.get("returned_at") if isinstance(body, dict) else None
+    if type(left) is not int or left <= 0 or (
+        returned is not None and (type(returned) is not int or returned < left)
+    ):
+        raise DuelError(400, "invalid_absence", "Некорректное время сворачивания.")
+    saved = await db.record_duel_absence(int(request.match_info["id"]), request["duel_user"].id,
+                                         int(request.match_info["task"]), left, returned)
+    if not saved:
+        raise DuelError(409, "wrong_task", "Вопрос в это время был закрыт.")
+    return response(ok=True)
+
+
 async def game_request(request):
     uid = request["duel_user"].id
     duel_id = int(request.match_info["id"])
@@ -357,4 +375,5 @@ def register_routes(app, bot=None):
     app.router.add_post("/api/duel/challenges", challenge)
     app.router.add_post(r"/api/duel/challenges/{id:[0-9]{1,18}}/cancel", cancel)
     app.router.add_get(r"/api/duel/duels/{id:[0-9]{1,18}}", game_request)
+    app.router.add_post(r"/api/duel/duels/{id:[0-9]{1,18}}/tasks/{task:[0-9]{1,18}}/absence", task_absence)
     app.router.add_post(r"/api/duel/duels/{id:[0-9]{1,18}}/tasks/{task:[0-9]{1,18}}/{action:open|answer|intro|hint}", game_request)

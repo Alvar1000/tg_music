@@ -110,6 +110,13 @@ async def init_db() -> None:
             points INTEGER, elapsed_ms INTEGER, intro_level INTEGER NOT NULL DEFAULT 0, tale_hint INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY (task_id, user_id)
         );
+        CREATE TABLE IF NOT EXISTS duel_absences (
+            task_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
+            left_at INTEGER NOT NULL, returned_at INTEGER,
+            PRIMARY KEY (task_id, user_id, left_at),
+            FOREIGN KEY (task_id, user_id) REFERENCES duel_answers(task_id, user_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_duel_absences_left ON duel_absences(left_at);
 
         CREATE TABLE IF NOT EXISTS duel_notifications (
             duel_id INTEGER NOT NULL REFERENCES duels(id),
@@ -1742,6 +1749,81 @@ async def _game_view(duel_id, user_id):
 async def duel_game_state(duel_id, user_id):
     await _expire_pending(time.time_ns() // 1_000_000)
     return await _game_view(duel_id, user_id)
+
+
+@_write
+async def record_duel_absence(duel_id, user_id, task_id, left_at, returned_at):
+    """Принимает в том числе запоздавшие отметки в пределах открытого вопроса игрока."""
+    async with _db.execute(
+        "SELECT a.shown_at, a.points, a.attempts, d.play_deadline, d.closed_at FROM duel_answers a "
+        "JOIN duel_tasks t ON t.id=a.task_id JOIN duels d ON d.id=t.duel_id "
+        "JOIN duel_players p ON p.duel_id=d.id AND p.user_id=a.user_id "
+        "WHERE d.id=? AND d.practice_day IS NULL AND a.task_id=? AND a.user_id=?",
+        (duel_id, task_id, user_id),
+    ) as cur:
+        question = await cur.fetchone()
+    if question is None:
+        return False
+    now = time.time_ns() // 1_000_000
+    end = min(now, question["play_deadline"], question["closed_at"] or now)
+    if question["points"] is not None:
+        end = min(end, json.loads(question["attempts"])[-1]["at"])
+    if not question["shown_at"] <= left_at <= end:
+        return False
+    if returned_at is not None and returned_at > end:
+        returned_at = None
+    # Возврат может дойти раньше сворачивания, например при восстановлении сети.
+    await _db.execute(
+        "INSERT INTO duel_absences(task_id,user_id,left_at,returned_at) VALUES (?,?,?,?) "
+        "ON CONFLICT(task_id,user_id,left_at) DO UPDATE SET returned_at=excluded.returned_at "
+        "WHERE duel_absences.returned_at IS NULL AND excluded.returned_at IS NOT NULL",
+        (task_id, user_id, left_at, returned_at),
+    )
+    return True
+
+
+async def get_duel_absence_summary(days: int) -> list[dict]:
+    """Сводка по игрокам за календарные дни UTC, включая сегодня."""
+    players = {}
+    async with _db.execute(
+        "SELECT s.*, t.duel_id, t.position, t.round, COALESCE(u.username, p.nickname) AS nickname, a.attempts "
+        "FROM duel_absences s JOIN duel_tasks t ON t.id=s.task_id "
+        "JOIN duel_players p ON p.duel_id=t.duel_id AND p.user_id=s.user_id "
+        "JOIN duel_answers a ON a.task_id=s.task_id AND a.user_id=s.user_id "
+        "LEFT JOIN users u ON u.user_id=s.user_id "
+        "WHERE s.left_at >= strftime('%s','now','start of day',?) * 1000 ORDER BY s.left_at DESC",
+        (f"-{days - 1} days",),
+    ) as cur:
+        async for row in cur:
+            uid = row["user_id"]
+            if uid not in players:
+                players[uid] = dict(nickname=row["nickname"], questions=set(), answers=set(),
+                                    exits=0, returns=0, away_ms=0, correct=0, latest=None)
+            player = players[uid]
+            player["questions"].add(row["task_id"])
+            player["exits"] += 1
+            returned = row["returned_at"]
+            duration = outcome = None
+            if returned is not None:
+                duration = returned - row["left_at"]
+                player["away_ms"] += duration
+                player["returns"] += 1
+                attempt = next((a for a in json.loads(row["attempts"]) if a["at"] >= returned), None)
+                if attempt:
+                    points = attempt["feedback"]["points"] or 0
+                    correct = points == 4 if row["round"] == "chronology" else points > 0
+                    outcome = f"{points} из 4" if row["round"] == "chronology" else ("верно" if correct else "неверно")
+                    # Несколько сворачиваний до одной попытки дают один ответ в сводке.
+                    key = (row["task_id"], attempt["id"])
+                    if key not in player["answers"]:
+                        player["answers"].add(key)
+                        player["correct"] += int(correct)
+            if player["latest"] is None:
+                player["latest"] = dict(duel=row["duel_id"], position=row["position"], duration=duration, outcome=outcome)
+    for player in players.values():
+        player["questions"] = len(player["questions"])
+        player["answers"] = len(player["answers"])
+    return sorted(players.values(), key=lambda p: (-p["questions"], -p["exits"], p["nickname"].lower()))
 
 
 @_write

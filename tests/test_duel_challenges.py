@@ -152,6 +152,43 @@ class ChallengeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(today, {"feature:duel_open": 0, "duel_finished": 1, "duel_practice_started": 1})
         self.assertEqual(month, {**today, "duel_finished": 2})
 
+    async def test_manual_anticheat_command_access_and_pagination(self):
+        from aiogram.types import Message
+        from handlers.admin import router
+
+        self.enterContext(patch("config.ADMIN_IDS", {1}))
+        send = self.enterContext(patch.object(Message, "answer", new_callable=AsyncMock))
+        summary = self.enterContext(patch.object(db, "get_duel_absence_summary", new_callable=AsyncMock))
+        async def command(text, uid=1, chat_type="private"):
+            message = Message.model_validate({"message_id": 1, "date": 1, "text": text,
+                "from": {"id": uid, "first_name": "Admin", "is_bot": False},
+                "chat": {"id": uid, "type": chat_type}})
+            await router.propagate_event("message", message, bot=AsyncMock())
+
+        await command("/anticheat")
+        await command("/anti-cheat", uid=2)
+        await command("/anti-cheat", chat_type="group")
+        send.assert_not_awaited()
+        await command("/anti-cheat 91")
+        summary.assert_not_awaited()
+        self.assertIn("от 1 до 90", send.await_args.args[0])
+        summary.return_value = []
+        await command("/anti-cheat")
+        summary.assert_awaited_once_with(7)
+        self.assertIn("не зафиксировано", send.await_args.args[0])
+        send.reset_mock()
+        summary.return_value = [
+            dict(nickname=f"Игрок<{i}>", questions=2, exits=3, returns=1, away_ms=18000, correct=1, answers=1,
+                 latest=dict(duel=12, position=2, duration=18000, outcome="верно")) for i in range(40)
+        ]
+        await command("/anti-cheat 30")
+        summary.assert_awaited_with(30)
+        pages = [call.args[0] for call in send.await_args_list]
+        self.assertGreater(len(pages), 1)
+        self.assertTrue(all(len(page) <= 4096 for page in pages))
+        self.assertIn("@Игрок&lt;39&gt;", pages[-1])
+        self.assertIn("вопрос 2, 18 с вне игры, верно", pages[-1])
+
     async def test_deadline_and_restart(self):
         with patch.object(db.time, "time_ns", return_value=1_000_000_000):
             invite = await db.create_duel_challenge(1, "one", opponent_nickname="Rival")

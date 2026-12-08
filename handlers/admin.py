@@ -8,7 +8,7 @@ from pathlib import Path
 
 from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramAPIError, TelegramForbiddenError, TelegramRetryAfter
-from aiogram.filters import Command
+from aiogram.filters import Command, CommandObject
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, FSInputFile, Message
 
@@ -98,6 +98,50 @@ async def cmd_stats(message: Message) -> None:
     else:
         text += "\n🧩 Тестами сегодня ещё не пользовались."
 
+    await message.answer(text)
+
+
+def _away_time(ms: int) -> str:
+    if ms < 1000:
+        return "меньше секунды"
+    minutes, seconds = divmod(ms // 1000, 60)
+    return f"{minutes} мин {seconds} с" if minutes else f"{seconds} с"
+
+
+@router.message(Command("anti-cheat"))
+async def cmd_anticheat(message: Message, command: CommandObject) -> None:
+    if message.chat.type != "private" or not message.from_user or message.from_user.id not in config.ADMIN_IDS:
+        return
+    raw = (command.args or "7").strip()
+    if not raw.isascii() or not raw.isdecimal() or len(raw) > 2 or not 1 <= int(raw) <= 90:
+        await message.answer("Укажи период от 1 до 90 дней, например <code>/anti-cheat 30</code>.")
+        return
+    days = int(raw)
+    players = await db.get_duel_absence_summary(days)
+    header = f"<b>Сворачивания в рок-дуэлях · {days} дн. (UTC)</b>"
+    if not players:
+        await message.answer(header + "\n\nЗа этот период сворачиваний во время вопросов не зафиксировано.")
+        return
+    text = header + "\nУчитываются открытые вопросы в матчах с соперником. Причина сворачивания неизвестна."
+    for player in players:
+        last = player["latest"]
+        detail = "возврат не зафиксирован"
+        if last["duration"] is not None:
+            detail = _away_time(last["duration"]) + " вне игры, " + (last["outcome"] or "ответа пока нет")
+        elapsed = _away_time(player["away_ms"]) if player["returns"] else "—"
+        answers = (f"Верных ответов после возврата — {player['correct']} из {player['answers']}."
+                   if player["answers"] else "Ответов после возврата пока нет.")
+        block = (
+            f"\n\n<b>@{html.escape(player['nickname'])}</b>\n"
+            f"Вопросов со сворачиванием — {player['questions']}, всего сворачиваний — {player['exits']}.\n"
+            f"Возвратов — {player['returns']}, время вне игры — {elapsed}.\n"
+            f"{answers}\n"
+            f"Последний случай — дуэль №{last['duel']}, вопрос {last['position']}, {detail}."
+        )
+        if len(text) + len(block) > 4000:
+            await message.answer(text)
+            text = header
+        text += block
     await message.answer(text)
 
 

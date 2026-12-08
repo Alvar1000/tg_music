@@ -319,19 +319,20 @@ function saveDraft(value) {
     else sessionStorage.removeItem('duelInvite');
   } catch {}
 }
-async function api(path, body) {
+async function api(path, body, keepalive = false) {
   const res = await fetch('/api/duel/' + path, {
-    method: body ? 'POST' : 'GET', cache:'no-store',
+    method: body ? 'POST' : 'GET', cache:'no-store', keepalive,
     headers:{'X-Telegram-Init-Data':tg.initData, 'Content-Type':'application/json'},
     body:body ? JSON.stringify(body) : undefined
   });
   const data = await res.json();
-  if (!res.ok) throw Object.assign(new Error(data.message), data);
+  if (!res.ok) throw Object.assign(new Error(data.message), data, {httpStatus:res.status});
   return data;
 }
 let gameId = new URLSearchParams(location.search).get('id');
 if (!/^[0-9]{1,18}$/.test(gameId || '')) gameId = null;
 let task = null, artists = [], answerDraft = null, clockOffset = 0;
+let submittingAnswer = false;
 let selectedOrder = [];
 const rounds = {detective:'Детектив', cover:'Обложка', chronology:'Годы', intro:'Интро', tale:'Байка'};
 function node(tag, className, text) {
@@ -432,6 +433,66 @@ async function playIntro(extend) {
 el('listen').onclick = () => run(() => playing ? stopIntro() : playIntro(false));
 el('longer').onclick = () => run(() => playIntro(true));
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopIntro(); });
+
+function watchQuestionVisibility() {
+  const userId = tg.initDataUnsafe?.user?.id;
+  if (!userId) return;
+  const storageKey = 'duelAbsences:' + userId;
+  let pending = [];
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(storageKey));
+    if (Array.isArray(saved)) pending = saved;
+  } catch {}
+  function persist() {
+    try {
+      if (pending.length) sessionStorage.setItem(storageKey, JSON.stringify(pending));
+      else sessionStorage.removeItem(storageKey);
+    } catch {}
+  }
+  async function send(entry) {
+    const returned = entry.returned_at;
+    try {
+      await api('duels/' + entry.duel + '/tasks/' + entry.task + '/absence',
+        {left_at:entry.left_at, returned_at:returned}, true);
+      if (returned === null) return;
+    } catch (error) {
+      if (![400, 409].includes(error.httpStatus)) return;
+    }
+    pending = pending.filter(item => item !== entry);
+    persist();
+  }
+  let inactive = tg.isActive === false;
+  let pageHidden = false;
+  let active;
+  function update() {
+    const visible = !inactive && !document.hidden && !pageHidden;
+    if (visible === active) return;
+    const wasActive = active;
+    active = visible;
+    if (visible) {
+      for (const entry of pending) {
+        if (entry.returned_at === null)
+          entry.returned_at = entry.left_at + Math.max(0, Date.now() - entry.deviceTime);
+      }
+      persist();
+      pending.forEach(send);
+    } else if (wasActive && task && !current.practice && !submittingAnswer && !el('games').hidden && !el('card').hidden) {
+      const deviceTime = Date.now();
+      const entry = {duel:current.id, task:task.id, left_at:deviceTime + clockOffset, deviceTime, returned_at:null};
+      pending.push(entry);
+      persist();
+      send(entry);
+    }
+  }
+  document.addEventListener('visibilitychange', update);
+  tg.onEvent('deactivated', () => { inactive = true; update(); });
+  tg.onEvent('activated', () => { inactive = false; update(); });
+  window.addEventListener('pagehide', () => { pageHidden = true; update(); });
+  window.addEventListener('pageshow', () => { pageHidden = false; update(); });
+  window.addEventListener('online', () => pending.forEach(send));
+  update();
+}
+
 function track(id) {
   gameId = id;
   const url = new URL(location.href);
@@ -674,7 +735,12 @@ async function submitAnswer(key) {
   if (!answerDraft || answerDraft.task !== task.id || answerDraft.signature !== signature)
     answerDraft = {task:task.id,signature,id:crypto.randomUUID()};
   const choice = Array.isArray(key) ? {order:key} : {answer_key:key};
-  const data = await api('duels/'+current.id+'/tasks/'+task.id+'/answer', {...choice, request_id:answerDraft.id});
+  submittingAnswer = true;
+  let data;
+  try {
+    data = await api('duels/'+current.id+'/tasks/'+task.id+'/answer', {...choice, request_id:answerDraft.id});
+    clockOffset = data.server_time - Date.now();
+  } finally { submittingAnswer = false; }
   answerDraft = null;
   if (!data.feedback || !['active','finished'].includes(data.duel.status)) { render(data.duel); return; }
   const progress = current.progress;
@@ -831,6 +897,7 @@ function applyTheme() {
 applyTheme();
 tg?.onEvent('themeChanged', applyTheme);
 if (tg?.initData) {
+  watchQuestionVisibility();
   tg.ready(); load(true);
   setInterval(() => {
     if (!document.hidden && !task && el('card').hidden &&
