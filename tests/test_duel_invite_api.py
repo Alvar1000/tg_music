@@ -515,7 +515,7 @@ class InviteApiTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(ValueError, "wrong_task"):
             await db.play_duel_task(duel_id, 1, task, cards, artists, answer="queen", request_id="1")
         await db.play_duel_task(duel_id, 1, task, cards, artists)
-        with patch.object(db.time, "time_ns", return_value=(time.time_ns() + 86_401_000_000_000)):
+        with patch.object(db.time, "time_ns", return_value=time.time_ns() + (5 * 3600 + 1) * 1_000_000_000):
             late = await db.play_duel_task(duel_id, 1, task, cards, artists, answer="queen", request_id="2")
         self.assertEqual(late["duel"]["reason"], "no_answers")
         invite = await db.create_duel_challenge(1, "next", opponent_nickname="boris")
@@ -575,7 +575,9 @@ class InviteApiTests(unittest.IsolatedAsyncioTestCase):
     async def test_three_misses_and_timeout_result_notifications(self):
         from duel_content import load_rounds
         cards, artists = load_rounds()
-        duel_id = await self.accept_game()
+        accepted_at = time.time_ns() // 1_000_000
+        with patch.object(db.time, "time_ns", return_value=accepted_at * 1_000_000):
+            duel_id = await self.accept_game()
         game = await db.duel_game_state(duel_id, 2)
         task = game["next_task"]
         opened = (await db.play_duel_task(duel_id, 2, task, cards, artists))["task"]
@@ -586,13 +588,18 @@ class InviteApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response["feedback"]["points"], 0)
         self.assertEqual(response["feedback"]["solution"], key)
         self.assertNotEqual(response["duel"]["next_task"], task)
-        with patch.object(db.time, "time_ns", return_value=time.time_ns() + 86_401_000_000_000):
+        deadline = (accepted_at + 5 * 3_600_000) * 1_000_000
+        with patch.object(db.time, "time_ns", return_value=deadline - 1_000_000):
+            self.assertIsNone(await db.claim_duel_results())
+        with patch.object(db.time, "time_ns", return_value=deadline):
             results = [await db.claim_duel_results(), await db.claim_duel_results()]
             self.assertIsNone(await db.claim_duel_results())
         self.assertEqual({uid for uid, _ in results}, {1, 2})
         for uid, result in results:
             self.assertEqual(result["reason"], "timeout")
+            self.assertEqual(result["decided_by"], "no_show")
             self.assertEqual(result["outcome"], "win" if uid == 2 else "loss")
+            self.assertEqual(result["rating_delta"], 10 if uid == 2 else -10)
 
     async def test_cover_ends_after_first_miss(self):
         from duel_content import load_rounds

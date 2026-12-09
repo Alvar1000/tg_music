@@ -74,6 +74,7 @@ async def main() -> None:
     runner = await server.start_server(bot)
 
     try:
+        await admin.setup_admin_menu(bot)
         logger.info("Бот запускается (long polling)...")
         # drop_pending_updates: при старте отбрасываем накопившиеся за простой
         # апдейты, чтобы не отвечать на устаревшие нажатия («query is too old»).

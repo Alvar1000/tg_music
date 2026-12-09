@@ -40,7 +40,9 @@ def calculate_result(
     tasks_all = [task for tasks in players.values() for task in tasks]
     if not expired and any(task.points is None for task in tasks_all):
         return {"status": "active"}
-    if expired and not any(task.attempts or task.points is not None for task in tasks_all):
+    played = [user_id for user_id, tasks in players.items()
+              if any(task.attempts or task.points is not None for task in tasks)]
+    if not played:
         return {"status": "cancelled", "reason": "no_answers"}
 
     totals = {}
@@ -54,7 +56,10 @@ def calculate_result(
 
     first, second = players
     a, b = totals[first], totals[second]
-    if a["points"] != b["points"]:
+    if len(played) == 1:
+        winner = played[0]
+        decided_by = "no_show"
+    elif a["points"] != b["points"]:
         winner = first if a["points"] > b["points"] else second
         decided_by = "points"
     elif a["seconds"] != b["seconds"]:

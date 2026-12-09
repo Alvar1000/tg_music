@@ -10,7 +10,7 @@ from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramAPIError, TelegramForbiddenError, TelegramRetryAfter
 from aiogram.filters import Command, CommandObject
 from aiogram.fsm.context import FSMContext
-from aiogram.types import CallbackQuery, FSInputFile, Message
+from aiogram.types import BotCommand, BotCommandScopeChat, CallbackQuery, FSInputFile, MenuButtonCommands, Message
 
 import config
 from database import db
@@ -108,13 +108,28 @@ def _away_time(ms: int) -> str:
     return f"{minutes} мин {seconds} с" if minutes else f"{seconds} с"
 
 
-@router.message(Command("anti-cheat"))
+async def setup_admin_menu(bot: Bot) -> None:
+    command = BotCommand(command="anticheat", description="Сворачивания в рок-дуэлях")
+    for user_id in config.ADMIN_IDS:
+        if user_id <= 0:
+            continue
+        scope = BotCommandScopeChat(chat_id=user_id)
+        try:
+            commands = await bot.get_my_commands(scope=scope)
+            if not any(item.command == command.command for item in commands):
+                await bot.set_my_commands([*commands, command], scope=scope)
+            await bot.set_chat_menu_button(chat_id=user_id, menu_button=MenuButtonCommands())
+        except (TelegramAPIError, asyncio.TimeoutError) as exc:
+            logger.warning("Не удалось настроить меню админа %s: %s", user_id, exc)
+
+
+@router.message(Command("anticheat"))
 async def cmd_anticheat(message: Message, command: CommandObject) -> None:
     if message.chat.type != "private" or not message.from_user or message.from_user.id not in config.ADMIN_IDS:
         return
     raw = (command.args or "7").strip()
     if not raw.isascii() or not raw.isdecimal() or len(raw) > 2 or not 1 <= int(raw) <= 90:
-        await message.answer("Укажи период от 1 до 90 дней, например <code>/anti-cheat 30</code>.")
+        await message.answer("Укажи период от 1 до 90 дней, например <code>/anticheat 30</code>.")
         return
     days = int(raw)
     players = await db.get_duel_absence_summary(days)

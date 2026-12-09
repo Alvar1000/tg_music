@@ -24,6 +24,8 @@ _db: aiosqlite.Connection | None = None
 
 
 _write_lock = asyncio.Lock()
+DUEL_REPLY_MS = 24 * 3_600_000
+DUEL_PLAY_MS = 5 * 3_600_000
 
 
 def _write(operation):
@@ -1418,7 +1420,7 @@ async def create_duel_challenge(
     async with _db.execute(
         "INSERT INTO duels(author_id, request_id, mode, target_nickname, status, created_at, "
         "reply_deadline) VALUES (?, ?, ?, ?, 'pending', ?, ?)",
-        (author_id, request_id, "direct" if target else "open", target, now, now + 86_400_000),
+        (author_id, request_id, "direct" if target else "open", target, now, now + DUEL_REPLY_MS),
     ) as cur:
         duel_id = cur.lastrowid
     for user_id, role, nickname in players:
@@ -1607,7 +1609,7 @@ async def accept_duel(duel_id: int, opponent_id: int, rounds: dict, *, open_invi
                 raise ValueError("opponent_unavailable")
     await _make_tasks(duel_id, rounds, duel["author_id"], opponent_id)
     await _db.execute("UPDATE duels SET status='active', accepted_at=?, play_deadline=? WHERE id=?",
-                      (now, now + 86_400_000, duel_id))
+                      (now, now + DUEL_PLAY_MS, duel_id))
     if open_invite:
         await _queue_open_invite_cleanup(duel_id, now)
     return {"status": "active", "started": True, "author_id": duel["author_id"]}

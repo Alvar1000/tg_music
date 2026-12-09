@@ -342,7 +342,10 @@ async def result_service(app):
                         text += f" Рейтинг Эло: {game['rating_after']} ({game['rating_delta']:+d})."
                         if game["decided_by"] == "time":
                             text += f" Решило время: {game['own']['seconds']} и {game['opponent']['seconds']} с."
-                        if game["reason"] == "timeout":
+                        if game["decided_by"] == "no_show":
+                            text += (" От соперника не было ответов за отведённое время." if game["outcome"] == "win"
+                                     else " От тебя не было ответов за отведённое время.")
+                        elif game["reason"] == "timeout":
                             text += " Срок игры истёк."
                     else:
                         text = "Дуэль отменена: " + ("никто не ответил." if game["reason"] == "no_answers"

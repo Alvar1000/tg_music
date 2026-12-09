@@ -38,16 +38,18 @@ class DuelScoringTests(unittest.TestCase):
                                    2: [Task(0, 1000), Task(0, 1000)]}, expired=True)
         self.assertEqual(result['players'][1], {'points': 0, 'seconds': 240})
         self.assertEqual(result['winner_id'], 2)
+        self.assertEqual(result['decided_by'], 'time')
         self.assertEqual(result['reason'], 'timeout')
 
     def test_opening_without_answer_does_not_count_as_play(self):
         result = calculate_result({1: [Task(None, 5000)], 2: [Task()]}, expired=True)
         self.assertEqual(result, {'status': 'cancelled', 'reason': 'no_answers'})
 
-    def test_wrong_attempt_counts_as_play(self):
-        result = calculate_result({1: [Task(attempts=1)], 2: [Task()]}, expired=True)
+    def test_wrong_attempt_wins_against_no_show_even_when_points_and_time_match(self):
+        result = calculate_result({1: [Task()], 2: [Task(attempts=1)]}, expired=True)
         self.assertEqual(result['status'], 'finished')
-        self.assertEqual(result['decided_by'], 'draw')
+        self.assertEqual(result['players'][1], result['players'][2])
+        self.assertEqual((result['winner_id'], result['decided_by']), (2, 'no_show'))
 
     def test_invalid_task_sets_are_rejected(self):
         for players in ({1: [], 2: []}, {1: [Task()]}, {1: [Task()], 2: []}):

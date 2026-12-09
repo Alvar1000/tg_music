@@ -99,11 +99,15 @@ class ChallengeTests(unittest.IsolatedAsyncioTestCase):
     async def test_expired_open_invite_releases_author_and_queues_cleanup(self):
         from duel import process_open_invite_event
 
-        duel_id = (await db.create_duel_challenge(1, "open", community_chat_id=-100))["id"]
+        invite = await db.create_duel_challenge(1, "open", community_chat_id=-100)
+        duel_id = invite["id"]
         await db.finish_duel_invite(duel_id, message_id=42)
         bot = AsyncMock()
         bot.send_message.return_value.message_id = 43
-        with patch.object(db.time, "time_ns", return_value=time.time_ns() + 86_401_000_000_000):
+        deadline = (invite["created_at"] + 24 * 3_600_000) * 1_000_000
+        with patch.object(db.time, "time_ns", return_value=deadline - 1_000_000):
+            self.assertEqual((await db.open_duel_offer(duel_id, 2))["status"], "pending")
+        with patch.object(db.time, "time_ns", return_value=deadline):
             self.assertEqual((await db.accept_duel(duel_id, 2, {}, open_invite=True))["status"], "expired")
             self.assertIsNone(await db.duel_invite_state(1))
             self.assertTrue(await process_open_invite_event(bot))
@@ -111,6 +115,20 @@ class ChallengeTests(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(await process_open_invite_event(bot))
         bot.delete_messages.assert_awaited_once_with(chat_id=-100, message_ids=[42])
         bot.send_message.assert_awaited_once_with(1, "За сутки никто не принял твой открытый вызов.")
+
+    async def test_five_hour_game_deadline_starts_at_acceptance(self):
+        from duel_content import load_rounds
+
+        rounds, _ = load_rounds()
+        direct = await db.create_duel_challenge(1, "direct", opponent_nickname="Rival")
+        self.assertEqual(direct["reply_deadline"] - direct["created_at"], 24 * 3_600_000)
+        accepted_at = direct["created_at"] + 23 * 3_600_000
+        with patch.object(db.time, "time_ns", return_value=accepted_at * 1_000_000):
+            await db.accept_duel(direct["id"], 2, rounds)
+        async with db._db.execute("SELECT status, accepted_at, play_deadline FROM duels WHERE id=?",
+                                  (direct["id"],)) as cur:
+            status, accepted, deadline = await cur.fetchone()
+        self.assertEqual((status, accepted, deadline), ("active", accepted_at, accepted_at + 5 * 3_600_000))
 
     async def test_group_messages_never_trigger_private_gate_or_menu(self):
         from aiogram.types import CallbackQuery, Message
@@ -165,15 +183,15 @@ class ChallengeTests(unittest.IsolatedAsyncioTestCase):
                 "chat": {"id": uid, "type": chat_type}})
             await router.propagate_event("message", message, bot=AsyncMock())
 
-        await command("/anticheat")
-        await command("/anti-cheat", uid=2)
-        await command("/anti-cheat", chat_type="group")
+        await command("/anti-cheat")
+        await command("/anticheat", uid=2)
+        await command("/anticheat", chat_type="group")
         send.assert_not_awaited()
-        await command("/anti-cheat 91")
+        await command("/anticheat 91")
         summary.assert_not_awaited()
         self.assertIn("от 1 до 90", send.await_args.args[0])
         summary.return_value = []
-        await command("/anti-cheat")
+        await command("/anticheat")
         summary.assert_awaited_once_with(7)
         self.assertIn("не зафиксировано", send.await_args.args[0])
         send.reset_mock()
@@ -181,7 +199,7 @@ class ChallengeTests(unittest.IsolatedAsyncioTestCase):
             dict(nickname=f"Игрок<{i}>", questions=2, exits=3, returns=1, away_ms=18000, correct=1, answers=1,
                  latest=dict(duel=12, position=2, duration=18000, outcome="верно")) for i in range(40)
         ]
-        await command("/anti-cheat 30")
+        await command("/anticheat 30")
         summary.assert_awaited_with(30)
         pages = [call.args[0] for call in send.await_args_list]
         self.assertGreater(len(pages), 1)
