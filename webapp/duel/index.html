@@ -534,6 +534,7 @@ function render(duel) {
   el('home').hidden = false;
   if (duel.status !== 'finished') {
     statusLine.textContent = duel.reason === 'content_unavailable' ? 'Дуэль отменена: задание недоступно.' :
+      duel.reason === 'moderation' ? 'Дуэль аннулирована. Результат исключён из рейтинга.' :
       duel.reason === 'no_answers' ? 'Дуэль отменена: никто не ответил.' : 'Вызов закрыт.';
     return;
   }

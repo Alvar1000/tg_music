@@ -99,6 +99,11 @@ async def init_db() -> None:
             UNIQUE (duel_id, role)
         );
 
+        CREATE TABLE IF NOT EXISTS duel_bans (
+            user_id INTEGER PRIMARY KEY REFERENCES users(user_id),
+            banned_at INTEGER NOT NULL
+        );
+
         CREATE TABLE IF NOT EXISTS duel_tasks (
             id INTEGER PRIMARY KEY, duel_id INTEGER NOT NULL REFERENCES duels(id),
             position INTEGER NOT NULL, round TEXT NOT NULL, source_key TEXT NOT NULL, display_order TEXT,
@@ -1071,7 +1076,7 @@ def _daily_metric_query(metric: str) -> tuple[str, tuple]:
     if metric == "duel_finished":
         return (
             "SELECT DATE(closed_at / 1000, 'unixepoch') AS day, COUNT(*) AS n FROM duels "
-            "WHERE practice_day IS NULL AND status = 'finished' "
+            "WHERE practice_day IS NULL AND status IN ('finished', 'annulled') "
             "AND closed_at >= strftime('%s', ?) * 1000 "
             "AND closed_at < strftime('%s', ?, '+1 day') * 1000 GROUP BY day",
             (),
@@ -1369,6 +1374,8 @@ async def create_duel_challenge(
     Вызывающий сервис проверяет личность и актуальность подписки до записи.
     Возвращает состояние вызова в БД. Отправку в Telegram подтверждают отдельно.
     """
+    await _db.execute("BEGIN IMMEDIATE")
+    await _check_duel_access(author_id)
     if not request_id or not request_id.strip():
         raise ValueError("invalid_request_id")
     target = None
@@ -1401,7 +1408,8 @@ async def create_duel_challenge(
         if len(candidates) != 1 or not candidates[0]["is_subscribed"]:
             raise ValueError("opponent_unavailable")
         opponent = candidates[0]
-        if verified_recipient is not None and opponent["user_id"] != verified_recipient:
+        if (verified_recipient is not None and opponent["user_id"] != verified_recipient
+                or await duel_user_banned(opponent["user_id"])):
             raise ValueError("opponent_unavailable")
         if opponent["user_id"] == author_id:
             raise ValueError("self_challenge")
@@ -1463,6 +1471,16 @@ async def close_duel_challenge(duel_id: int, actor_id: int, action: str) -> str:
 async def duel_user_known(user_id: int) -> bool:
     async with _db.execute("SELECT 1 FROM users WHERE user_id = ?", (user_id,)) as cur:
         return await cur.fetchone() is not None
+
+
+async def duel_user_banned(user_id: int) -> bool:
+    async with _db.execute("SELECT 1 FROM duel_bans WHERE user_id=?", (user_id,)) as cur:
+        return await cur.fetchone() is not None
+
+
+async def _check_duel_access(user_id: int) -> None:
+    if await duel_user_banned(user_id):
+        raise ValueError("duel_banned")
 
 
 async def duel_recipient_id(nickname: str) -> int | None:
@@ -1555,6 +1573,7 @@ async def _open_offer(duel_id, user_id):
 
 @_write
 async def open_duel_offer(duel_id, user_id):
+    await _check_duel_access(user_id)
     await _expire_pending(time.time_ns() // 1_000_000)
     return await _open_offer(duel_id, user_id)
 
@@ -1562,6 +1581,8 @@ async def open_duel_offer(duel_id, user_id):
 @_write
 async def accept_duel(duel_id: int, opponent_id: int, rounds: dict, *, open_invite=False) -> dict:
     """Подтверждение, занятие места и выдача общего набора заданий атомарны."""
+    await _db.execute("BEGIN IMMEDIATE")
+    await _check_duel_access(opponent_id)
     now = time.time_ns() // 1_000_000
     await _expire_pending(now)
     if open_invite:
@@ -1594,6 +1615,8 @@ async def accept_duel(duel_id: int, opponent_id: int, rounds: dict, *, open_invi
 
 @_write
 async def daily_practice(user_id, rounds):
+    await _db.execute("BEGIN IMMEDIATE")
+    await _check_duel_access(user_id)
     now = time.time_ns() // 1_000_000
     day = datetime.fromtimestamp(now / 1000, timezone.utc).date().isoformat()
     await _expire_pending(now)
@@ -1675,8 +1698,10 @@ async def _score_rows(duel_id):
 
 
 async def _close_game(duel_id, now, result):
-    await _db.execute("UPDATE duels SET status=?, closed_at=?, result_json=? WHERE id=? AND status='active'",
-                      (result["status"], now, json.dumps(result), duel_id))
+    async with _db.execute("UPDATE duels SET status=?, closed_at=?, result_json=? WHERE id=? AND status='active'",
+                           (result["status"], now, json.dumps(result), duel_id)) as cur:
+        if not cur.rowcount:
+            return
     await _db.execute("UPDATE duel_players SET released_at=? WHERE duel_id=?", (now, duel_id))
     await _db.execute(
         "INSERT INTO duel_notifications(duel_id,event_key,recipient_id,state,started_at) "
@@ -1829,6 +1854,8 @@ async def get_duel_absence_summary(days: int) -> list[dict]:
 @_write
 async def play_duel_task(duel_id, user_id, task_id, rounds, artists, *, answer=None, request_id=None, intro_seconds=None, hint=False):
     """Открывает задание или принимает попытку. Все переходы сохраняются до ответа клиенту."""
+    await _db.execute("BEGIN IMMEDIATE")
+    await _check_duel_access(user_id)
     now = time.time_ns() // 1_000_000
     await _expire_pending(now)
     game = await _game_view(duel_id, user_id)

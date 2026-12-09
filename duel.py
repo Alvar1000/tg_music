@@ -28,6 +28,9 @@ class DuelError(Exception):
         self.status, self.code, self.message = status, code, message
 
 
+DUEL_BANNED = "Доступ к «Рок-дуэли» заблокирован."
+
+
 def response(http_status=200, **fields):
     return web.json_response({"server_time": time.time_ns() // 1_000_000, **fields}, status=http_status,
                              headers={"Cache-Control": "no-store"})
@@ -52,6 +55,8 @@ async def authorize(request, handler):
         user_id = webapp_auth.extract_user_id(data) if data else None
         if user_id is None:
             raise DuelError(401, "invalid_init_data", "Открой рок-дуэль из меню бота в Telegram.")
+        if await db.duel_user_banned(user_id):
+            raise DuelError(403, "duel_banned", DUEL_BANNED)
         if not await db.duel_user_known(user_id):
             raise DuelError(403, "start_required", "Открой личный чат с ботом и нажми /start.")
         bot = request.app.get(BOT)
@@ -70,6 +75,10 @@ async def authorize(request, handler):
         return await handler(request)
     except DuelError as exc:
         return response(exc.status, error=exc.code, message=exc.message)
+    except ValueError as exc:
+        if str(exc) != "duel_banned":
+            raise
+        return response(403, error="duel_banned", message=DUEL_BANNED)
 
 
 async def page(request):
@@ -130,7 +139,7 @@ async def invite_response(state, user_id):
 async def direct_recipient(bot, user_id, target):
     recipient = await db.duel_recipient_id(target)
     unavailable = DuelError(404, "opponent_unavailable", "Соперник не найден. Попроси его нажать /start в боте.")
-    if recipient is None:
+    if recipient is None or await db.duel_user_banned(recipient):
         raise unavailable
     if recipient == user_id:
         raise DuelError(400, "self_challenge", "Выбери другого игрока.")
@@ -180,6 +189,8 @@ async def challenge(request):
                                               verified_recipient=recipient, community_chat_id=chat_id)
     except ValueError as exc:
         code = str(exc)
+        if code == "duel_banned":
+            raise
         if code == "opponent_unavailable":
             raise DuelError(404, code, "Соперник недоступен. Проверь его ник.") from exc
         errors = {"player_busy": "У одного из игроков уже есть вызов или дуэль.",
