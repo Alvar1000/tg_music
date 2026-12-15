@@ -89,6 +89,7 @@
     {"key": "jefferson_airplane", "name": "Jefferson Airplane", "aliases": ["Джефферсон Эйрплейн"], "photo": null},
     {"key": "king_crimson", "name": "King Crimson", "aliases": ["Кинг Кримсон"], "photo": "content/tournament_covers/king_crimson.jpg"},
     {"key": "led_zepagain", "name": "Led Zepagain", "aliases": ["Лед Зепэгейн"], "photo": null},
+    {"key": "iggy_pop", "name": "Iggy Pop", "aliases": ["Игги Поп", "Игги", "Iggy"], "photo": null, "solo": true},
     {"key": "lenny_kravitz", "name": "Lenny Kravitz", "aliases": ["Ленни Кравиц"], "photo": null, "solo": true},
     {"key": "linkin_park", "name": "Linkin Park", "aliases": ["Линкин Парк"], "photo": "content/tournament_covers/linkin_park.jpg"},
     {"key": "massive_attack", "name": "Massive Attack", "aliases": ["Мэссив Атак", "Массив Аттак"], "photo": null},

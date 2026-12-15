@@ -1,0 +1,310 @@
+<section id="rb-music-timeline" aria-labelledby="rb-timeline-heading">
+  <style>
+    #rb-music-timeline {
+      display: grid;
+      gap: calc(var(--font-size-base, 14px) * .85);
+      min-width: 0;
+      color: var(--foreground, CanvasText);
+    }
+    #rb-music-timeline .timeline-axis {
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      list-style: none;
+      margin: .25em 0 0;
+      padding: 0 1.4em;
+    }
+    #rb-music-timeline .timeline-axis::before {
+      position: absolute;
+      inset: .28em 1.4em auto;
+      height: 1px;
+      background: var(--border, GrayText);
+      content: "";
+    }
+    #rb-music-timeline .timeline-axis li {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: .3em;
+      width: 0;
+      color: var(--muted-foreground, CanvasText);
+    }
+    #rb-music-timeline .timeline-axis li::before {
+      width: .56em;
+      height: .56em;
+      border-radius: 50%;
+      background: var(--viz-series-1, LinkText);
+      content: "";
+    }
+    #rb-music-timeline .timeline-eras {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1.15em .95em;
+    }
+    #rb-music-timeline .timeline-era {
+      min-width: 0;
+      border-top: 1px solid var(--border, GrayText);
+      padding-top: .55em;
+    }
+    #rb-music-timeline .timeline-era h3 { margin: 0 0 .45em; }
+    #rb-music-timeline .timeline-genres {
+      display: grid;
+      gap: .65em;
+      margin: 0;
+    }
+    #rb-music-timeline .timeline-genres dt { font-weight: 500; }
+    #rb-music-timeline .timeline-genres dd { margin: .12em 0 0; }
+    #rb-music-timeline .timeline-acts {
+      display: grid;
+      gap: .12em;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    #rb-music-timeline .timeline-acts li {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      column-gap: .3em;
+    }
+    #rb-music-timeline .timeline-acts span { min-width: 0; overflow-wrap: anywhere; }
+    #rb-music-timeline .timeline-acts time { flex: none; }
+    #rb-music-timeline .genre-flow {
+      --genre-label-width: min(36%, 8em);
+      --genre-gap: .7em;
+      --genre-ink: var(--viz-series-1, LinkText);
+      display: grid;
+      gap: .45em;
+      padding-top: .55em;
+      border-top: 1px solid var(--border, GrayText);
+    }
+    #rb-music-timeline .genre-scale {
+      display: flex;
+      justify-content: space-between;
+      margin-left: calc(var(--genre-label-width) + var(--genre-gap));
+    }
+    #rb-music-timeline .genre-scale span { display: flex; width: 0; justify-content: center; }
+    #rb-music-timeline .genre-scale span:first-child { justify-content: flex-start; }
+    #rb-music-timeline .genre-scale span:last-child { justify-content: flex-end; }
+    #rb-music-timeline .genre-lines { margin: 0; }
+    #rb-music-timeline .genre-row {
+      display: grid;
+      grid-template-columns: var(--genre-label-width) minmax(0, 1fr);
+      column-gap: var(--genre-gap);
+      align-items: center;
+      min-height: 1.45em;
+    }
+    #rb-music-timeline .genre-row dt { margin: 0; }
+    #rb-music-timeline .genre-track {
+      position: relative;
+      min-height: 1.45em;
+      margin: 0;
+      color: var(--genre-ink);
+      background-image: repeating-linear-gradient(
+        to right, var(--border, GrayText) 0 1px, transparent 1px 25%
+      );
+    }
+    #rb-music-timeline .genre-track::before {
+      position: absolute;
+      inset: 50% 0 auto calc((var(--from) - 1960) * 2.5%);
+      border-top: 1px dotted currentColor;
+      content: "";
+    }
+    #rb-music-timeline .genre-track::after {
+      position: absolute;
+      top: 50%;
+      right: 0;
+      width: .32em;
+      height: .32em;
+      transform: translateY(-45%) rotate(45deg);
+      border-top: 1px solid currentColor;
+      border-right: 1px solid currentColor;
+      content: "";
+    }
+    #rb-music-timeline .genre-wave {
+      position: absolute;
+      left: calc((var(--from) - 1960) * 2.5%);
+      right: calc((2000 - var(--through)) * 2.5%);
+      top: 50%;
+      height: .36em;
+      transform: translateY(-40%);
+      border-radius: .18em;
+      background: currentColor;
+    }
+    @media (max-width: 600px) {
+      #rb-music-timeline .timeline-eras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+  <div>
+    <h2 id="rb-timeline-heading">Рок по десятилетиям</h2>
+    <p class="text-small text-muted">Год рядом с группой — год основания</p>
+  </div>
+  <ol class="timeline-axis text-small tabular-nums" aria-label="Шкала времени с 1960 по 2000 год">
+    <li>1960</li><li>1970</li><li>1980</li><li>1990</li><li>2000</li>
+  </ol>
+  <div class="timeline-eras">
+    <section class="timeline-era" aria-label="1960-е">
+      <h3>1960-е</h3>
+      <dl class="timeline-genres">
+        <div>
+          <dt>Classic Rock / Psychedelic</dt>
+          <dd><ul class="timeline-acts">
+            <li><span>The Beatles</span><time class="text-small text-muted tabular-nums" datetime="1960">1960</time></li>
+            <li><span>Pink Floyd</span><time class="text-small text-muted tabular-nums" datetime="1965">1965</time></li>
+          </ul></dd>
+        </div>
+        <div>
+          <dt>Прог-рок</dt>
+          <dd><ul class="timeline-acts">
+            <li><span>King Crimson</span><time class="text-small text-muted tabular-nums" datetime="1968">1968</time></li>
+          </ul></dd>
+        </div>
+        <div>
+          <dt>Хард-рок</dt>
+          <dd><ul class="timeline-acts">
+            <li><span>Deep Purple</span><time class="text-small text-muted tabular-nums" datetime="1968">1968</time></li>
+            <li><span>Led Zeppelin</span><time class="text-small text-muted tabular-nums" datetime="1968">1968</time></li>
+          </ul></dd>
+        </div>
+        <div>
+          <dt>Хеви-метал</dt>
+          <dd><ul class="timeline-acts">
+            <li><span>Black Sabbath</span><time class="text-small text-muted tabular-nums" datetime="1968">1968</time></li>
+          </ul></dd>
+        </div>
+      </dl>
+    </section>
+    <section class="timeline-era" aria-label="1970-е">
+      <h3>1970-е</h3>
+      <dl class="timeline-genres">
+        <div>
+          <dt>Панк-рок</dt>
+          <dd><ul class="timeline-acts">
+            <li><span>Ramones</span><time class="text-small text-muted tabular-nums" datetime="1974">1974</time></li>
+            <li><span>Sex Pistols</span><time class="text-small text-muted tabular-nums" datetime="1975">1975</time></li>
+          </ul></dd>
+        </div>
+        <div>
+          <dt>Хеви-метал</dt>
+          <dd><ul class="timeline-acts">
+            <li><span>Iron Maiden</span><time class="text-small text-muted tabular-nums" datetime="1975">1975</time></li>
+          </ul></dd>
+        </div>
+        <div>
+          <dt>Постпанк</dt>
+          <dd><ul class="timeline-acts">
+            <li><span>Joy Division</span><time class="text-small text-muted tabular-nums" datetime="1976">1976</time></li>
+          </ul></dd>
+        </div>
+      </dl>
+    </section>
+    <section class="timeline-era" aria-label="1980-е">
+      <h3>1980-е</h3>
+      <dl class="timeline-genres">
+        <div>
+          <dt>Синти-поп</dt>
+          <dd><ul class="timeline-acts">
+            <li><span>Depeche Mode</span><time class="text-small text-muted tabular-nums" datetime="1980">1980</time></li>
+          </ul></dd>
+        </div>
+        <div>
+          <dt>Трэш-метал</dt>
+          <dd><ul class="timeline-acts">
+            <li><span>Metallica</span><time class="text-small text-muted tabular-nums" datetime="1981">1981</time></li>
+            <li><span>Megadeth</span><time class="text-small text-muted tabular-nums" datetime="1983">1983</time></li>
+          </ul></dd>
+        </div>
+        <div>
+          <dt>Гранж</dt>
+          <dd><ul class="timeline-acts">
+            <li><span>Nirvana</span><time class="text-small text-muted tabular-nums" datetime="1987">1987</time></li>
+          </ul></dd>
+        </div>
+        <div>
+          <dt>Поп-панк</dt>
+          <dd><ul class="timeline-acts">
+            <li><span>Green Day</span><time class="text-small text-muted tabular-nums" datetime="1987">1987</time></li>
+          </ul></dd>
+        </div>
+      </dl>
+    </section>
+    <section class="timeline-era" aria-label="1990-е">
+      <h3>1990-е</h3>
+      <dl class="timeline-genres">
+        <div>
+          <dt>Ню-метал</dt>
+          <dd><ul class="timeline-acts">
+            <li><span>Korn</span><time class="text-small text-muted tabular-nums" datetime="1993">1993</time></li>
+            <li><span>Linkin Park</span><time class="text-small text-muted tabular-nums" datetime="1996">1996</time></li>
+          </ul></dd>
+        </div>
+        <div>
+          <dt>Поп-панк</dt>
+          <dd><ul class="timeline-acts">
+            <li><span>Sum 41</span><time class="text-small text-muted tabular-nums" datetime="1996">1996</time></li>
+          </ul></dd>
+        </div>
+      </dl>
+    </section>
+  </div>
+  <section class="genre-flow" aria-labelledby="rb-genre-heading">
+    <div>
+      <h3 id="rb-genre-heading">Как продолжались жанры</h3>
+      <p class="text-small text-muted">Полоса — ранняя заметная волна. Пунктир — продолжение жанра.</p>
+    </div>
+    <div class="genre-scale" aria-hidden="true">
+      <span class="text-small text-muted tabular-nums">1960</span>
+      <span class="text-small text-muted tabular-nums">1970</span>
+      <span class="text-small text-muted tabular-nums">1980</span>
+      <span class="text-small text-muted tabular-nums">1990</span>
+      <span class="text-small text-muted tabular-nums">2000</span>
+    </div>
+    <dl class="genre-lines">
+      <div class="genre-row" style="--from:1965;--through:1970">
+        <dt>Психоделия</dt>
+        <dd class="genre-track"><span class="genre-wave" aria-hidden="true"></span><span class="sr-only">Ранняя волна около 1965–1970, затем продолжение.</span></dd>
+      </div>
+      <div class="genre-row" style="--from:1968;--through:1976">
+        <dt>Прог-рок</dt>
+        <dd class="genre-track"><span class="genre-wave" aria-hidden="true"></span><span class="sr-only">Ранняя волна около 1968–1976, затем продолжение.</span></dd>
+      </div>
+      <div class="genre-row" style="--from:1968;--through:1976">
+        <dt>Хард-рок</dt>
+        <dd class="genre-track"><span class="genre-wave" aria-hidden="true"></span><span class="sr-only">Ранняя волна около 1968–1976, затем продолжение.</span></dd>
+      </div>
+      <div class="genre-row" style="--from:1969;--through:1978">
+        <dt>Хеви-метал</dt>
+        <dd class="genre-track"><span class="genre-wave" aria-hidden="true"></span><span class="sr-only">Ранняя волна около 1969–1978, затем продолжение.</span></dd>
+      </div>
+      <div class="genre-row" style="--from:1974;--through:1980">
+        <dt>Панк-рок</dt>
+        <dd class="genre-track"><span class="genre-wave" aria-hidden="true"></span><span class="sr-only">Ранняя волна около 1974–1980, затем продолжение.</span></dd>
+      </div>
+      <div class="genre-row" style="--from:1977;--through:1984">
+        <dt>Постпанк</dt>
+        <dd class="genre-track"><span class="genre-wave" aria-hidden="true"></span><span class="sr-only">Ранняя волна около 1977–1984, затем продолжение.</span></dd>
+      </div>
+      <div class="genre-row" style="--from:1978;--through:1986">
+        <dt>Синти-поп</dt>
+        <dd class="genre-track"><span class="genre-wave" aria-hidden="true"></span><span class="sr-only">Ранняя волна около 1978–1986, затем продолжение.</span></dd>
+      </div>
+      <div class="genre-row" style="--from:1982;--through:1990">
+        <dt>Трэш-метал</dt>
+        <dd class="genre-track"><span class="genre-wave" aria-hidden="true"></span><span class="sr-only">Ранняя волна около 1982–1990, затем продолжение.</span></dd>
+      </div>
+      <div class="genre-row" style="--from:1986;--through:1994">
+        <dt>Гранж</dt>
+        <dd class="genre-track"><span class="genre-wave" aria-hidden="true"></span><span class="sr-only">Ранняя волна около 1986–1994, затем продолжение.</span></dd>
+      </div>
+      <div class="genre-row" style="--from:1994;--through:2000">
+        <dt>Поп-панк</dt>
+        <dd class="genre-track"><span class="genre-wave" aria-hidden="true"></span><span class="sr-only">Массовый подъём с середины 1990-х и после 2000 года.</span></dd>
+      </div>
+      <div class="genre-row" style="--from:1994;--through:2000">
+        <dt>Ню-метал</dt>
+        <dd class="genre-track"><span class="genre-wave" aria-hidden="true"></span><span class="sr-only">Первая волна с середины 1990-х и после 2000 года.</span></dd>
+      </div>
+    </dl>
+  </section>
+</section>

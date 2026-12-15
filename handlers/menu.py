@@ -16,6 +16,7 @@ from aiogram.exceptions import TelegramBadRequest
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, FSInputFile, Message
 
+import battle
 import config
 from database import db
 from keyboards.kb import back_to_menu_kb, link_kb, main_menu_kb
@@ -115,6 +116,7 @@ async def show_main_menu(event: Message | CallbackQuery, greeting: bool = False)
     kb = main_menu_kb(
         f"{config.WEBAPP_URL}/tournament/" if config.WEBAPP_URL else None,
         f"{config.WEBAPP_URL}/duel/" if config.WEBAPP_URL else None,
+        battle_url=battle.menu_url(event.from_user.id),
     )
     banner = _banner_source()
 

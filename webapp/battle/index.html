@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>БИТВА SIX SEVEN — Black Magic Woman</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Manrope:wght@500;600;700;800&display=swap">
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #f9f4e9;
+    --muted: #b7b3ae;
+    --edge: #3a3837;
+    --surface: #222122;
+    --orange: #ffa15e;
+    --dark: #171412;
+    font: 600 14px/1.4 Manrope, -apple-system, system-ui, sans-serif;
+    color: var(--ink);
+    background: #141414;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: radial-gradient(ellipse at 50% 0, #39281e88, transparent 400px);
+    -webkit-tap-highlight-color: transparent;
+  }
+  button, a { font: inherit; color: inherit; touch-action: manipulation; }
+  button { padding: 0; border: 0; background: none; cursor: pointer; }
+  button:disabled { cursor: default; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
+  button:active:not(:disabled) { transform: scale(.98); }
+  main {
+    max-width: 482px;
+    margin: auto;
+    padding: max(19px, env(safe-area-inset-top)) 16px max(26px, env(safe-area-inset-bottom));
+  }
+  header, .meta, .controls, .line, .numbers, .row, nav, .info, .versus {
+    display: flex;
+    align-items: center;
+  }
+  header { gap: 12px; }
+  h1, h2, p { margin: 0; }
+  h1, .versus, .numbers strong, .heading {
+    font: 700 31px/1.08 Oswald, Impact, sans-serif;
+    text-transform: uppercase;
+  }
+  h1 { font-size: clamp(18px, calc((100vw - 190px) / 7.5), 31px); }
+  header p { margin-top: 5px; font-size: 13px; color: var(--muted); }
+  .record {
+    width: 49px;
+    height: 49px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, #231c16 5%, var(--orange) 6% 29%, transparent 30%),
+      conic-gradient(from 25deg, transparent, #ffdbb62e, transparent 25% 50%, #ffdbb62e, transparent 75%),
+      repeating-radial-gradient(circle, #131313, #131313 2px, #51483f 3px, #1a1714 4px);
+    border: 1px solid #69584a;
+  }
+  #switch {
+    margin-left: auto;
+    padding: 10px 15px;
+    border: 1px solid #655448;
+    border-radius: 22px;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  #draft { color: var(--orange); margin: 12px 0 0; font-size: 12px; }
+  nav { gap: 5px; margin: 19px 0 16px; }
+  nav button {
+    flex: 1;
+    min-height: 38px;
+    border: 1px solid var(--edge);
+    border-radius: 10px;
+    font-weight: 800;
+    color: var(--muted);
+  }
+  nav button[aria-current] { color: var(--orange); background: #39291e; border-color: #b07448; }
+  nav button:disabled { color: #88837f; border-color: #302f2e; }
+  .meta, .line, .numbers { justify-content: space-between; gap: 8px; }
+  .meta { font-size: 13px; font-weight: 800; }
+  #timer { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; }
+  #progress { display: flex; gap: 4px; margin: 10px 0 16px; }
+  #progress i { flex: 1; background: var(--edge); height: 3px; border-radius: 2px; }
+  #progress .done { background: var(--orange); }
+  #progress .current { background: #f6e5d6; }
+  .card, .match {
+    border-radius: 18px;
+    background: linear-gradient(120deg, #2d2b2a, var(--surface) 70%);
+    border: 1px solid var(--edge);
+    padding: 15px;
+  }
+  .info { gap: 17px; }
+  .art {
+    flex: none;
+    width: clamp(86px, 26vw, 118px);
+    aspect-ratio: 1;
+    border-radius: 8px;
+    background: #151515;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 4px 14px #0005;
+    overflow: hidden;
+  }
+  .art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .details { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  h2 { font-size: clamp(18px, 5vw, 23px); font-weight: 800; line-height: 1.18; letter-spacing: -.5px; }
+  .song { font-size: 14px; color: #d3cfca; margin: 4px 0 9px; }
+  .controls { gap: 10px; flex-wrap: wrap; font-size: 12px; font-weight: 800; }
+  .listen {
+    min-height: 37px;
+    padding: 0 12px;
+    border-radius: 24px;
+    background: linear-gradient(to right,#725036 var(--played,0%),#403e3d var(--played,0%));
+    font-variant-numeric: tabular-nums;
+  }
+  .full { color: var(--muted); padding: 7px 0; text-decoration: none; }
+  .action {
+    width: 100%;
+    display: block;
+    min-height: 46px;
+    padding: 10px;
+    border-radius: 12px;
+    background: var(--orange);
+    color: var(--dark);
+    font-weight: 800;
+    font-size: 15px;
+    margin-top: 15px;
+  }
+  .action:disabled { opacity: .6; }
+  .versus { justify-content: center; gap: 12px; color: var(--orange); font-size: 20px; font-style: italic; margin: 9px 0; }
+  .versus::before, .versus::after { content: ''; width: 42px; height: 1px; background: #64472f; }
+  .selected { border-color: #ab754e; }
+  .numbers { margin-top: 10px; color: var(--muted); font-size: 13px; }
+  .numbers strong { font-size: 26px; color: var(--ink); }
+  .selected .numbers, .selected .numbers strong, .winner { color: var(--orange); }
+  .meter { overflow: hidden; background: #484644; margin-top: 8px; border-radius: 8px; }
+  .meter div { height: 6px; background: var(--ink); border-radius: 8px; }
+  .selected .meter div { background: var(--orange); }
+  .hint, #status, #notice { text-align: center; font-size: 13px; line-height: 1.6; color: var(--muted); margin: 14px 0 0; }
+  #status { padding: 18px 4px; }
+  #notice { color: #ffd1aa; }
+  .heading { font-size: 25px; text-align: center; margin: 18px 0 8px; }
+  .match { display: block; text-align: left; width: 100%; margin-top: 10px; border-radius: 14px; }
+  .row { gap: 10px; margin: 5px 0; }
+  .row .art { width: 36px; border-radius: 5px; }
+  .row .record { width: 28px; height: 28px; }
+  .row small { display: block; color: var(--muted); font-weight: 500; }
+  .row strong { margin-left: auto; font-size: 16px; }
+  .line { color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+  .times { color: var(--muted); text-align: center; margin: 8px 0 20px; }
+  .subtle { background: #302e2c; color: var(--ink); }
+  @media (max-width: 365px), (max-height: 695px) {
+    main { padding: 12px; }
+    header { gap: 8px; }
+    header .record { width: 38px; height: 38px; }
+    nav { margin: 13px 0; }
+    .card { padding: 12px; }
+    .info { gap: 12px; }
+    .art { width: 84px; }
+    .controls { gap: 6px; }
+    .listen { padding: 0 9px; }
+    .versus { margin: 6px 0; }
+    .action { margin-top: 11px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="record" aria-hidden="true"></div>
+    <div><h1>БИТВА SIX SEVEN</h1><p id="title"></p></div>
+    <button id="switch" hidden>Сетка</button>
+  </header>
+  <p id="draft" hidden>Пробный раунд для администраторов. Голоса в зачёт не идут.</p>
+  <nav aria-label="Раунды" hidden></nav>
+  <div id="bar" hidden>
+    <div class="meta"><span id="counter"></span><span id="timer"></span></div>
+    <div id="progress"></div>
+  </div>
+  <div id="status" role="status">Загружаем пары…</div>
+  <div id="view"></div>
+  <p id="notice" role="alert"></p>
+</main>
+<template id="card">
+  <article class="card">
+    <div class="info">
+      <div class="details">
+        <h2></h2>
+        <p class="song"></p>
+        <div class="controls">
+          <button class="listen">▶ Фрагмент</button>
+          <a class="full" target="_blank" rel="noopener noreferrer">Целиком ↗</a>
+        </div>
+      </div>
+    </div>
+  </article>
+</template>
+<script>
+const tg = window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+const byId = id => document.getElementById(id);
+const nav = document.querySelector('nav');
+const view = byId('view');
+const statusBox = byId('status');
+const notice = byId('notice');
+const toggle = byId('switch');
+let data, active, selected, currentPair, clockOffset;
+let busy = false;
+let player;
+
+function node(tag, name, text) {
+  const item = document.createElement(tag);
+  if (name) item.className = name;
+  if (text !== undefined) item.textContent = text;
+  return item;
+}
+
+function button(name, text, click) {
+  const item = node('button', name, text);
+  item.onclick = () => { if (!busy) click(); };
+  return item;
+}
+
+function cover(track) {
+  const wrap = node('div', 'art');
+  const fallback = () => wrap.replaceChildren(node('div', 'record'));
+  if (track.cover) {
+    const img = new Image();
+    img.alt = '';
+    img.onerror = fallback;
+    img.src = track.cover;
+    wrap.append(img);
+  } else fallback();
+  return wrap;
+}
+
+function stopAudio() {
+  if (!player) return;
+  player.audio.pause();
+  player.control.textContent = '▶ Фрагмент';
+  player.control.style.removeProperty('--played');
+  player = null;
+}
+
+function listen(control, track) {
+  const wasPlaying = player?.control === control;
+  stopAudio();
+  if (wasPlaying) return;
+  notice.textContent = '';
+  const audio = new Audio(track.preview);
+  player = {control, audio};
+  control.textContent = '■ Стоп';
+  audio.ontimeupdate = () => {
+    if (player?.audio === audio && audio.duration) {
+      control.style.setProperty('--played', (100 * audio.currentTime / audio.duration) + '%');
+      control.textContent = '■ 0:' + String(Math.floor(audio.currentTime)).padStart(2, '0');
+    }
+  };
+  audio.onended = () => { if (player?.audio === audio) stopAudio(); };
+  audio.onerror = () => {
+    if (player?.audio !== audio) return;
+    stopAudio();
+    notice.textContent = track.url
+      ? 'Фрагмент недоступен. Нажми «Целиком», чтобы открыть песню.'
+      : 'Не удалось загрузить фрагмент. Попробуй ещё раз.';
+  };
+  audio.play().catch(audio.onerror);
+}
+
+function card(track) {
+  const item = byId('card').content.firstElementChild.cloneNode(true);
+  item.querySelector('.info').prepend(cover(track));
+  item.querySelector('h2').textContent = track.artist;
+  item.querySelector('.song').textContent = track.title;
+  const control = item.querySelector('.listen');
+  control.hidden = !track.preview;
+  control.setAttribute('aria-label', 'Послушать фрагмент ' + track.title);
+  control.onclick = () => listen(control, track);
+  const link = item.querySelector('.full');
+  if (!track.url) {
+    link.remove();
+    return item;
+  }
+  link.href = track.url;
+  link.setAttribute('aria-label', 'Открыть трек ' + track.title);
+  link.onclick = event => {
+    stopAudio();
+    if (tg?.initData && tg.openLink) {
+      event.preventDefault();
+      tg.openLink(track.url);
+    }
+  };
+  return item;
+}
+
+function stage(round) {
+  return round.size === 1 ? 'Финал' : '1/' + round.size;
+}
+
+function dateLabel(day) {
+  return new Date(day).toLocaleDateString('ru-RU', {day:'numeric', month:'long', timeZone:'UTC'});
+}
+
+function share(pair, side) {
+  const total = pair.votes[0] + pair.votes[1];
+  if (!total) return '—';
+  const first = Math.round(pair.votes[0] * 1000 / total);
+  return ((side === 0 ? first : 1000 - first) / 10).toLocaleString('ru-RU') + '%';
+}
+
+function showPair(round) {
+  const pair = round.pairs[currentPair];
+  const closed = round.date < data.date;
+  const total = pair.votes && pair.votes[0] + pair.votes[1];
+  for (const [side, index] of pair.tracks.entries()) {
+    if (side) view.append(node('div', 'versus', 'VS'));
+    const track = data.tracks[index];
+    const item = card(track);
+    if (!pair.votes) {
+      const vote = button('action vote', 'Голосовать', () => requestState(side));
+      vote.setAttribute('aria-label', 'Голосовать за ' + track.artist + ' — ' + track.title);
+      item.append(vote);
+    } else {
+      const mine = pair.choice === side;
+      if (mine) item.classList.add('selected');
+      const numbers = node('div', 'numbers');
+      const label = (mine ? '✓ Твой выбор · ' : '') + 'Голосов: ' + pair.votes[side];
+      numbers.append(node('span', '', label), node('strong', '', share(pair, side)));
+      const meter = node('div', 'meter');
+      const fill = node('div');
+      fill.style.width = (total ? 100 * pair.votes[side] / total : 0) + '%';
+      meter.append(fill);
+      item.append(numbers, meter);
+    }
+    if (closed && pair.winner === index) {
+      const win = round.size === 1 ? 'Победитель' : 'Проходит дальше';
+      const draw = pair.votes[0] === pair.votes[1];
+      item.append(node('p', 'winner', win + (draw ? ' по жребию' : '')));
+    }
+    view.append(item);
+  }
+  if (!pair.votes) {
+    view.append(node('p', 'hint', 'Выбери песню, чтобы увидеть распределение голосов.'));
+    return;
+  }
+  const next = round.pairs.findIndex(match => match.choice === null);
+  const more = !closed && next !== -1;
+  view.append(button('action', more ? 'Следующая пара →' : 'Результаты раунда', () => {
+    display(selected, more ? next : null);
+  }));
+  view.append(node('p', 'hint', (closed ? 'Всего голосов: ' : 'Голос учтён · всего голосов: ') + total));
+}
+
+function standings(round) {
+  const closed = round.date < data.date;
+  const next = round.pairs.findIndex(pair => pair.choice === null);
+  if (closed && round.size === 1) {
+    view.append(node('h2', 'heading', data.champion === null ? 'Финал без голосов' : 'Победитель битвы'));
+    if (data.champion !== null) view.append(card(data.tracks[data.champion]));
+  } else if (!closed && next === -1) {
+    view.append(node('h2', 'heading', 'Все голоса учтены'));
+    const tomorrow = round.size === 1 ? 'Итоги финала' : stage(data.rounds[selected + 1]);
+    view.append(node('p', 'times', data.preview ? 'Пробный раунд завершён.' : tomorrow + ' — завтра в 03:00 мск.'));
+  } else if (!closed) {
+    view.append(button('action', 'Продолжить голосование →', () => display(selected, next)));
+  }
+  for (const [i, pair] of round.pairs.entries()) {
+    const entry = button('match', '', () => display(selected, i));
+    entry.disabled = !pair.votes && i !== next;
+    const head = node('div', 'line');
+    let result = i === next ? 'Голосовать →' : 'Впереди';
+    if (pair.votes) {
+      result = 'Голосов: ' + (pair.votes[0] + pair.votes[1]);
+      if (closed && pair.winner !== undefined && pair.votes[0] === pair.votes[1]) result += ' · Жребий';
+    }
+    head.append(node('span', '', 'Пара ' + (i + 1)), node('span', '', result));
+    entry.append(head);
+    for (const [side, index] of pair.tracks.entries()) {
+      const track = data.tracks[index];
+      const row = node('div', 'row');
+      const name = node('div', 'details', track.artist + (pair.choice === side ? ' ✓' : ''));
+      name.append(node('small', '', track.title));
+      row.append(cover(track), name);
+      if (pair.votes) row.append(node('strong', '', share(pair, side)));
+      if (pair.winner === index) row.classList.add('winner');
+      entry.append(row);
+    }
+    view.append(entry);
+  }
+  if (round.bye !== undefined) {
+    view.append(node('p', 'times', 'По жребию сразу в четвертьфинале'));
+    view.append(card(data.tracks[round.bye]));
+  }
+  if (!closed) view.append(button('action subtle', 'Обновить результаты', () => requestState()));
+  view.append(node('p', 'hint', 'Каждый раунд длится сутки. При равенстве голосов решает жребий.'));
+}
+
+function display(roundIndex, pairIndex) {
+  stopAudio();
+  selected = roundIndex;
+  currentPair = pairIndex;
+  const round = data.rounds[selected];
+  view.replaceChildren();
+  notice.textContent = '';
+  nav.replaceChildren();
+  nav.hidden = false;
+  for (const [i, item] of data.rounds.entries()) {
+    const tab = button('', stage(item), () => display(i, null));
+    if (i === selected) tab.setAttribute('aria-current', 'step');
+    tab.disabled = item.date > data.date;
+    tab.title = dateLabel(item.date);
+    nav.append(tab);
+  }
+  const voting = pairIndex !== null;
+  const available = active >= 0 && active < data.rounds.length;
+  const next = available ? data.rounds[active].pairs.findIndex(pair => pair.choice === null) : -1;
+  toggle.hidden = !voting && (!available || active === selected);
+  toggle.textContent = voting ? 'Сетка' : 'К раунду';
+  toggle.onclick = () => {
+    if (busy) return;
+    if (voting) display(selected, null);
+    else display(active, next < 0 ? null : next);
+  };
+  byId('bar').hidden = active < 0;
+  byId('counter').textContent = voting ? 'Пара ' + (pairIndex + 1) + ' из ' + round.pairs.length : dateLabel(round.date);
+  const progress = byId('progress');
+  progress.replaceChildren();
+  for (const [i, pair] of round.pairs.entries()) {
+    progress.append(node('i', pair.votes ? 'done' : i === pairIndex ? 'current' : ''));
+  }
+  if (active < 0) {
+    view.append(node('h2', 'heading', 'Старт ' + dateLabel(round.date)));
+    view.append(node('p', 'times', 'В 03:00 мск откроется голосование за ' + stage(round) + ' финала.'));
+  } else if (voting) showPair(round);
+  else standings(round);
+  tick();
+  window.scrollTo(0, 0);
+}
+
+function tick() {
+  if (!data) return;
+  if (active === data.rounds.length) {
+    byId('timer').textContent = 'Раунд закрыт';
+    return;
+  }
+  const remaining = Math.ceil((Date.parse(data.date) + 86400000 - Date.now() - clockOffset) / 1000);
+  if (remaining <= 0) {
+    if (!busy && !notice.textContent) requestState();
+    return;
+  }
+  const time = [Math.floor(remaining / 3600), Math.floor(remaining / 60) % 60, remaining % 60];
+  byId('timer').textContent = selected === active
+    ? 'Осталось ' + time.map(n => String(n).padStart(2, '0')).join(':') : 'Раунд закрыт';
+}
+
+async function requestState(side = null) {
+  if (busy) return;
+  busy = true;
+  stopAudio();
+  notice.textContent = '';
+  const vote = side !== null;
+  const options = {headers: {'X-Telegram-Init-Data': tg?.initData || ''}, cache:'no-store'};
+  if (vote) {
+    options.method = 'POST';
+    options.headers['Content-Type'] = 'application/json';
+    options.body = JSON.stringify({id:data.id, date:data.date, pair:currentPair, side});
+    for (const btn of view.querySelectorAll('.vote')) btn.disabled = true;
+  }
+  try {
+    const response = await fetch(vote ? '/api/battle/vote' : '/api/battle/state', options);
+    if (vote && response.status === 409) {
+      busy = false;
+      await requestState();
+      return;
+    }
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.message);
+    const sameDay = data && data.id === payload.id && data.date === payload.date;
+    data = payload;
+    clockOffset = data.server_time * 1000 - Date.now();
+    byId('title').textContent = data.title;
+    byId('draft').hidden = !data.preview;
+    statusBox.hidden = true;
+    active = data.rounds.filter(round => round.date < data.date).length;
+    if (data.date < data.rounds[0].date) active = -1;
+    if (sameDay && (vote || currentPair === null || data.rounds[selected].pairs[currentPair].choice !== null)) {
+      display(selected, currentPair);
+    } else {
+      const target = Math.min(Math.max(0, active), data.rounds.length - 1);
+      const next = data.rounds[target].pairs.findIndex(pair => pair.choice === null);
+      display(target, active === target && next >= 0 ? next : null);
+    }
+    if (vote) tg?.HapticFeedback?.notificationOccurred('success');
+  } catch (error) {
+    statusBox.hidden = true;
+    notice.textContent = error instanceof TypeError || error instanceof SyntaxError
+      ? 'Не удалось получить результаты. Проверь соединение.' : error.message;
+    notice.append(button('action subtle', 'Обновить', () => requestState()));
+  } finally {
+    busy = false;
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopAudio();
+  else requestState();
+});
+setInterval(tick, 1000);
+requestState();
+</script>
+</body>
+</html>

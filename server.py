@@ -11,6 +11,7 @@ import random
 
 from aiohttp import web
 
+import battle
 import config
 import dashboard
 import duel
@@ -91,6 +92,7 @@ def create_app(bot=None) -> web.Application:
     app.router.add_get("/api/rockle/today", rockle_today)
     app.router.add_post("/api/rockle/complete", rockle_complete)
     app.router.add_get("/healthz", healthz)
+    battle.register_routes(app)
     duel.register_routes(app, bot)
     dashboard.register_routes(app)
     tournament.register_routes(app)

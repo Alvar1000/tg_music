@@ -240,6 +240,20 @@ async def init_db() -> None:
             created_at TEXT NOT NULL
         );
 
+        -- Участники и порядок пар фиксируются при старте общей битвы.
+        CREATE TABLE IF NOT EXISTS song_battles (
+            battle_id TEXT PRIMARY KEY,
+            settings  TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS song_battle_votes (
+            battle_id  TEXT NOT NULL,
+            play_date  TEXT NOT NULL,
+            pair_index INTEGER NOT NULL,
+            user_id    INTEGER NOT NULL,
+            side       INTEGER NOT NULL CHECK (side IN (0, 1)),
+            PRIMARY KEY (battle_id, play_date, pair_index, user_id)
+        );
+
         -- Рейтинговые турниры (квалификация 80-х и следующие): тот же формат
         -- сетки дня, но с колонкой tournament — у tournament_draws PK только
         -- play_date, два турнира в один день туда не лягут.
@@ -882,6 +896,55 @@ async def get_quiz_result_today(user_id: int, quiz_name: str) -> str | None:
     ) as cur:
         row = await cur.fetchone()
     return row["result"] if row else None
+
+
+async def get_song_battle(battle_id: str) -> dict | None:
+    async with _db.execute("SELECT settings FROM song_battles WHERE battle_id = ?", (battle_id,)) as cur:
+        row = await cur.fetchone()
+    return json.loads(row["settings"]) if row else None
+
+
+@_write
+async def freeze_song_battle(settings: dict) -> dict:
+    await _db.execute(
+        "INSERT OR IGNORE INTO song_battles (battle_id, settings) VALUES (?, ?)",
+        (settings["id"], json.dumps(settings, ensure_ascii=False)),
+    )
+    return await get_song_battle(settings["id"])
+
+
+@_write
+async def vote_in_song_battle(battle_id: str, day: str, pair: int, user_id: int, side: int) -> bool:
+    """Первый выбор окончательный. При повторе запроса вернём уже сохранённый результат."""
+    # Проверяем дату внутри блокировки: запрос мог ждать записи до полуночи.
+    if day != _now()[:10]:
+        return False
+    if pair:
+        async with _db.execute(
+            """SELECT 1 FROM song_battle_votes
+               WHERE battle_id = ? AND play_date = ? AND pair_index = ? AND user_id = ?""",
+            (battle_id, day, pair - 1, user_id),
+        ) as cur:
+            if not await cur.fetchone():
+                return False
+    await _db.execute(
+        """INSERT OR IGNORE INTO song_battle_votes (battle_id, play_date, pair_index, user_id, side)
+           VALUES (?, ?, ?, ?, ?)""",
+        (battle_id, day, pair, user_id, side),
+    )
+    return True
+
+
+async def song_battle_totals(battle_id: str, user_id: int) -> dict:
+    """Итоги всех пар и личный выбор без идентификаторов остальных участников."""
+    async with _write_lock, _db.execute(
+        """SELECT play_date, pair_index, SUM(side = 0) AS first, SUM(side = 1) AS second,
+                  MAX(CASE WHEN user_id = ? THEN side END) AS choice
+           FROM song_battle_votes WHERE battle_id = ? GROUP BY play_date, pair_index""",
+        (user_id, battle_id),
+    ) as cur:
+        return {(row["play_date"], row["pair_index"]): (row["first"], row["second"], row["choice"])
+                for row in await cur.fetchall()}
 
 
 async def get_tournament_draw(play_date: str) -> list[str] | None:

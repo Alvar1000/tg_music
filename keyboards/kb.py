@@ -51,11 +51,14 @@ def gate_kb(channel_url: str, *, return_url: str | None = None) -> InlineKeyboar
     ])
 
 
-def main_menu_kb(tournament_url: str | None = None, duel_url: str | None = None) -> InlineKeyboardMarkup:
+def main_menu_kb(tournament_url: str | None = None, duel_url: str | None = None,
+                 *, battle_url: str | None = None) -> InlineKeyboardMarkup:
     """tournament_url — ссылка на мини-игру «Турнир групп» (config.WEBAPP_URL).
     Пусто — кнопка не показывается, как и у мини-игр в tests_menu_kb().
     """
     rows = [[InlineKeyboardButton(text="🎵 Плейлист дня", callback_data="menu_playlist")]]
+    if battle_url:
+        rows.append([InlineKeyboardButton(text="🎸 БИТВА SIX SEVEN", web_app=WebAppInfo(url=battle_url))])
     if tournament_url:
         rows.append([InlineKeyboardButton(text="🏆 Турнир групп", web_app=WebAppInfo(url=tournament_url))])
     if duel_url:
