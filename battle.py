@@ -196,6 +196,9 @@ async def preview_audio(request):
 def register_routes(app):
     app.router.add_get("/battle/", page)
     app.router.add_get("/battle", page)
+    art = PAGE.parent / "art"
+    if art.is_dir():
+        app.router.add_static("/battle/art/", art)
     app.router.add_get("/battle/audio/{filename}", preview_audio)
     app.router.add_get("/api/battle/state", state)
     app.router.add_post("/api/battle/vote", state)
