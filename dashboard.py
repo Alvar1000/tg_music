@@ -12,7 +12,9 @@ WEBAPP_URL/MENU_IMAGE при отсутствии — а не роняет бо�
 """
 import hmac
 import logging
+from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
+from statistics import correlation, fmean, pstdev
 
 from aiohttp import web
 
@@ -223,6 +225,57 @@ async def leaderboard(request: web.Request) -> web.Response:
     return web.json_response({"metric": metric, "since": since, "until": until, "leaderboard": rows})
 
 
+def _ranks(values):
+    """Средний ранг для совпадающих значений, в том числе в Python 3.11."""
+    ranks = {}
+    offset = 0
+    for value, count in sorted(Counter(values).items()):
+        ranks[value] = offset + (count + 1) / 2
+        offset += count
+    return [ranks[value] for value in values]
+
+
+def _duel_profile(games):
+    grouped = defaultdict(list)
+    with_exits = []
+    for questions, score in games:
+        grouped[questions].append(score)
+        if questions:
+            with_exits.append(score)
+    without = grouped.get(0, [])
+    counts, scores = zip(*games)
+    rho = None
+    if len(grouped) > 1 and len(set(scores)) > 1:
+        rho = correlation(_ranks(counts), _ranks(scores))
+    return {
+        "games": len(games), "rho": rho,
+        "without": fmean(without) if without else None,
+        "with": fmean(with_exits) if with_exits else None,
+        "difference": fmean(with_exits) - fmean(without) if without and with_exits else None,
+        "groups": [
+            {"x": x, "y": fmean(points), "games": len(points), "sigma": pstdev(points)}
+            for x, points in sorted(grouped.items())
+        ],
+    }
+
+
+async def duel_review(request: web.Request) -> web.Response:
+    if not check_dashboard_auth(request):
+        return _unauthorized()
+    days = _clamp(request.query.get("days"), 30, 1, 90)
+    games = defaultdict(list)
+    names = {}
+    async for uid, name, questions, points in db.get_duel_review_games(*_range_from_days(days)):
+        names.setdefault(uid, name)
+        games[uid].append((questions, points))
+    players = [dict(id=uid, name=names[uid], **_duel_profile(matches)) for uid, matches in games.items()]
+    top = [p for p in players if p["games"] >= 10 and p["rho"] is not None and p["rho"] > 0]
+    top.sort(key=lambda p: (-p["rho"], -p["difference"] if p["difference"] is not None else float("inf"),
+                            -p["games"], p["id"]))
+    return web.json_response({"players": players, "top": [p["id"] for p in top[:5]]},
+                             headers={"Cache-Control": "no-store"})
+
+
 async def tournament_bands(request: web.Request) -> web.Response:
     """Топ групп турнира по очкам за выбранное окно (имена — из пула групп)."""
     if not check_dashboard_auth(request):
@@ -251,4 +304,5 @@ def register_routes(app: web.Application) -> None:
     app.router.add_post("/api/dashboard/releases", releases_create)
     app.router.add_get("/api/dashboard/releases/{id}/impact", release_impact)
     app.router.add_get("/api/dashboard/leaderboard", leaderboard)
+    app.router.add_get("/api/dashboard/duel-review", duel_review)
     app.router.add_get("/api/dashboard/tournament-bands", tournament_bands)

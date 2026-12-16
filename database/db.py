@@ -1872,6 +1872,33 @@ async def record_duel_absence(duel_id, user_id, task_id, left_at, returned_at):
     return True
 
 
+async def get_duel_review_games(since: str, until: str):
+    """Одна строка на игрока и матч. Повторные уходы в одном вопросе считаются один раз."""
+    async with _db.execute(
+        """
+        SELECT p.user_id, COALESCE(NULLIF(u.username,''), p.nickname) AS nickname,
+               d.result_json, COUNT(DISTINCT s.task_id) AS questions
+        FROM duels d
+        JOIN duel_players p ON p.duel_id=d.id
+        JOIN duel_tasks t ON t.duel_id=d.id
+        LEFT JOIN users u ON u.user_id=p.user_id
+        LEFT JOIN duel_absences s ON s.task_id=t.id AND s.user_id=p.user_id
+        WHERE d.status='finished' AND d.practice_day IS NULL
+          AND d.accepted_at >= (SELECT MIN(left_at) FROM duel_absences)
+          AND d.closed_at >= strftime('%s', ?)*1000
+          AND d.closed_at < strftime('%s', ?, '+1 day')*1000
+        GROUP BY d.id, p.user_id
+        ORDER BY d.closed_at DESC, d.id DESC
+        """, (since, until),
+    ) as cur:
+        async for row in cur:
+            result = json.loads(row["result_json"])
+            if result.get("decided_by") == "no_show":
+                continue
+            uid = row["user_id"]
+            yield uid, row["nickname"], row["questions"], result["players"][str(uid)]["points"]
+
+
 async def get_duel_absence_summary(days: int) -> list[dict]:
     """Сводка по игрокам за календарные дни UTC, включая сегодня."""
     players = {}

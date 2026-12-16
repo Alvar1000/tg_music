@@ -152,6 +152,19 @@
   .hint { font-size: 11px; color: var(--text-3); margin: 0; }
 
   svg.spark { display: block; overflow: visible; }
+  #reviewSearch { max-width: 250px; }
+  #reviewScroll { overflow: auto; max-height: 310px; }
+  #reviewTable { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  #reviewTable :is(th,td) { text-align: right; white-space: nowrap; padding: 11px 10px; border-bottom: 1px solid var(--line); }
+  #reviewTable th { font-size: 12px; color: var(--text-2); font-weight: 500; }
+  #reviewTable :is(td,th):first-child { text-align: left; }
+  #reviewTable button { color: inherit; background: none; font: inherit; padding: 0; border: 0; cursor: pointer; }
+  #reviewTable tbody tr { cursor: pointer; }
+  #reviewTable tbody tr:hover, #reviewTable .selected { background: rgba(255,255,255,.11); }
+  #reviewTable .selected button { color: var(--lime); font-weight: 600; }
+  #reviewDetail { margin-top: 20px; }
+  #reviewPanel .note { color: var(--text-2); line-height: 1.55; }
+  #reviewPanel small { color: var(--text-2); }
 
   @media (max-width: 980px) {
     .tiles { grid-template-columns: repeat(2, 1fr); }
@@ -262,6 +275,28 @@
       </div>
       <div class="rows" id="lbRows"></div>
     </div>
+  </section>
+
+  <section class="panel glass chart-panel" id="reviewPanel">
+    <div class="panel-head">
+      <h2 class="panel-title">Античит · Рок-дуэль</h2>
+      <input id="reviewSearch" class="field" type="search" aria-label="Поиск игрока по нику" placeholder="Поиск по нику" autocomplete="off">
+    </div>
+    <p class="subhead" id="reviewTitle">Топ-5 для проверки</p>
+    <div id="reviewScroll">
+      <table id="reviewTable" aria-label="Средние баллы в дуэлях">
+        <thead><tr><th>Игрок</th><th>Игр</th><th>Без уходов</th><th>С уходами</th><th>Разница</th><th>ρ Спирмена</th></tr></thead>
+        <tbody id="reviewRows"></tbody>
+      </table>
+    </div>
+    <p class="empty" id="reviewStatus" role="status"></p>
+    <p class="note">В топ входят игроки с 10 и более дуэлями за период и положительной корреляцией. Чем ближе ρ к 1, тем чаще большее число вопросов с уходом совпадает с более высоким баллом. Причина сворачивания неизвестна.</p>
+    <div id="reviewDetail" hidden>
+      <div class="panel-head"><h3 class="panel-title" id="reviewName"></h3><span class="chip" id="reviewBase"></span></div>
+      <div class="chart-wrap"><canvas id="reviewChart" role="img" aria-label="Средний балл по числу вопросов с уходом"></canvas></div>
+      <p class="note" id="reviewValues"></p>
+    </div>
+    <p class="note">Повторные уходы в одном вопросе считаются один раз. В выборке завершённые дуэли с момента первой записи об уходе, без технических побед за неявку. В поиске доступны и игроки с меньшим числом игр.</p>
   </section>
 
   <section class="panel glass">
@@ -412,6 +447,10 @@
     err.classList.toggle("hidden", !errorMsg);
   }
   function logout() {
+    reviewRequest++;
+    reviewSearch.value = "";
+    resetReview("");
+    selectedPlayer = null;
     state.token = "";
     localStorage.removeItem("dashboard_token");
     showLogin();
@@ -711,6 +750,121 @@
     return res[0];
   }
 
+  const reviewSearch = document.getElementById("reviewSearch");
+  const reviewRows = document.getElementById("reviewRows");
+  const reviewStatus = document.getElementById("reviewStatus");
+  const reviewDetail = document.getElementById("reviewDetail");
+  let reviewChart = null, reviewData = null, selectedPlayer = null, reviewRequest = 0;
+
+  function resetReview(message) {
+    if (reviewChart) reviewChart.destroy();
+    reviewChart = null;
+    reviewData = null;
+    reviewRows.replaceChildren();
+    reviewDetail.hidden = true;
+    document.getElementById("reviewName").textContent = "";
+    document.getElementById("reviewValues").textContent = "";
+    reviewStatus.textContent = message;
+  }
+
+  function decimal(value) {
+    return value == null ? "—" : value.toFixed(2).replace(".", ",");
+  }
+
+  function selectPlayer(player) {
+    selectedPlayer = player.id;
+    for (const tr of reviewRows.rows) {
+      const active = tr.dataset.player === String(player.id);
+      tr.classList.toggle("selected", active);
+      tr.querySelector("button").setAttribute("aria-pressed", active);
+    }
+    reviewDetail.hidden = false;
+    document.getElementById("reviewName").textContent = "@" + player.name + " · средний балл";
+    const groups = player.groups;
+    const maxX = Math.max(1, groups[groups.length - 1].x);
+    const baseline = document.getElementById("reviewBase");
+    baseline.textContent = player.without == null ? "Нет игр без уходов" :
+      "Пунктир · без уходов " + decimal(player.without);
+    function describe(point) {
+      return "Игр " + point.games + " · среднее " + decimal(point.y) + " · σ " + decimal(point.sigma);
+    }
+    document.getElementById("reviewValues").textContent = groups.map(point =>
+      "Вопросов " + point.x + " — " + describe(point)).join("   /   ");
+    if (reviewChart) reviewChart.destroy();
+    if (typeof Chart === "undefined") return;
+    const sets = [{
+      label: "Средний балл", data: groups, borderColor: "#dff26b", pointBackgroundColor: "#dff26b",
+      pointBorderColor: "#36586a", pointRadius: 5, pointHoverRadius: 7, borderWidth: 2
+    }];
+    if (player.without != null) {
+      sets.push({label:"Без уходов", data:[{x:0,y:player.without},{x:maxX,y:player.without}],
+        borderColor:"#fff", borderDash:[6,5], borderWidth:1.5, pointRadius:0, pointHoverRadius:0});
+    }
+    function axis(text) {
+      return {min:0, grid:{color:"rgba(255,255,255,.15)"}, ticks:{color:"#fff",precision:0},
+        title:{display:true, text:text, color:"#fff"}};
+    }
+    reviewChart = new Chart(document.getElementById("reviewChart"), {
+      type:"line", data:{datasets:sets},
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        interaction:{mode:"nearest", axis:"x", intersect:false},
+        scales:{x:{...axis("Вопросов с уходом"), type:"linear", max:maxX}, y:axis("Средний балл")},
+        plugins:{
+          legend:{display:false},
+          tooltip:{filter:ctx => ctx.datasetIndex === 0, callbacks:{
+            title:items => "Вопросов с уходом — " + items[0].raw.x,
+            label:ctx => describe(ctx.raw)
+          }}
+        }
+      }
+    });
+  }
+
+  function renderReview() {
+    if (!reviewData) return;
+    const query = reviewSearch.value.trim().replace(/^@/, "").toLowerCase();
+    document.getElementById("reviewTitle").textContent = query ? "Результаты поиска" : "Топ-5 для проверки";
+    const players = query ? reviewData.players.filter(p => p.name.toLowerCase().includes(query)) :
+      reviewData.top.map(id => reviewData.players.find(p => p.id === id));
+    reviewRows.replaceChildren();
+    reviewDetail.hidden = true;
+    if (!players.length) {
+      reviewStatus.textContent = query ? "Нет совпадений за этот период." :
+        "За этот период никто не попал в топ. Можно найти игрока по нику.";
+      return;
+    }
+    reviewStatus.textContent = "";
+    for (const p of players) {
+      const tr = reviewRows.insertRow();
+      tr.dataset.player = p.id;
+      const zero = p.groups.find(group => group.x === 0)?.games || 0;
+      function average(value, count) {
+        return decimal(value) + ' <small>(' + count + ' ' + plural(count, "игра", "игры", "игр") + ')</small>';
+      }
+      tr.innerHTML = '<td><button type="button">@' + esc(p.name) + '</button></td><td>' + p.games +
+        '</td><td>' + average(p.without, zero) + '</td><td>' + average(p.with, p.games - zero) +
+        '</td><td>' + (p.difference > 0 ? "+" : "") + decimal(p.difference) + '</td><td>' + decimal(p.rho) + '</td>';
+      tr.onclick = () => selectPlayer(p);
+    }
+    selectPlayer(players.find(p => p.id === selectedPlayer) || players[0]);
+  }
+
+  reviewSearch.addEventListener("input", renderReview);
+  async function loadReview() {
+    const request = ++reviewRequest;
+    resetReview("Загрузка…");
+    try {
+      const data = await apiFetch("/api/dashboard/duel-review?days=" + state.days);
+      if (request !== reviewRequest) return;
+      reviewData = data;
+      renderReview();
+    } catch (error) {
+      if (request === reviewRequest) resetReview("Не удалось загрузить статистику дуэлей.");
+      report(error);
+    }
+  }
+
   async function loadDuel() {
     var [opens, matches, practices] = await Promise.all([
       series("feature:duel_open"), series("duel_finished"), series("duel_practice_started")
@@ -734,7 +888,7 @@
       var flowP = apiFetch("/api/dashboard/subscription-flow?days=" + state.days);
       var featP = Promise.all([series("feature:playlist"), series("feature:rockle_open"), series("quiz_total")]);
       var tourP = loadTournament();
-      var duelP = loadDuel();
+      var duelP = Promise.all([loadDuel(), loadReview()]);
       var chartP = loadMainChart();
       var relP = loadReleases();
 
