@@ -190,13 +190,13 @@ class ChallengeTests(unittest.IsolatedAsyncioTestCase):
         await command("/anticheat 91")
         summary.assert_not_awaited()
         self.assertIn("от 1 до 90", send.await_args.args[0])
-        summary.return_value = []
+        summary.return_value = [dict(questions=5, exits=12)]
         await command("/anticheat")
         summary.assert_awaited_once_with(7)
-        self.assertIn("не зафиксировано", send.await_args.args[0])
+        self.assertIn("6 или более вопросов", send.await_args.args[0])
         send.reset_mock()
         summary.return_value = [
-            dict(nickname=f"Игрок<{i}>", questions=2, exits=3, returns=1, away_ms=18000, correct=1, answers=1,
+            dict(nickname=f"Игрок<{i}>", questions=6, exits=7, returns=1, away_ms=18000, correct=1, answers=1,
                  latest=dict(duel=12, position=2, duration=18000, outcome="верно")) for i in range(40)
         ]
         await command("/anticheat 30")

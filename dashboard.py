@@ -248,7 +248,7 @@ def _duel_profile(games):
     if len(grouped) > 1 and len(set(scores)) > 1:
         rho = correlation(_ranks(counts), _ranks(scores))
     return {
-        "games": len(games), "rho": rho,
+        "games": len(games), "rho": rho, "questions": sum(counts),
         "without": fmean(without) if without else None,
         "with": fmean(with_exits) if with_exits else None,
         "difference": fmean(with_exits) - fmean(without) if without and with_exits else None,
@@ -269,7 +269,11 @@ async def duel_review(request: web.Request) -> web.Response:
         names.setdefault(uid, name)
         games[uid].append((questions, points))
     players = [dict(id=uid, name=names[uid], **_duel_profile(matches)) for uid, matches in games.items()]
-    top = [p for p in players if p["games"] >= 10 and p["rho"] is not None and p["rho"] > 0]
+    top = [
+        p for p in players
+        if p["games"] >= 10 and p["questions"] >= config.ANTICHEAT_MIN_QUESTIONS
+        and p["rho"] is not None and p["rho"] > 0
+    ]
     top.sort(key=lambda p: (-p["rho"], -p["difference"] if p["difference"] is not None else float("inf"),
                             -p["games"], p["id"]))
     return web.json_response({"players": players, "top": [p["id"] for p in top[:5]]},

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Black Magic Woman · Облик журнала</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#151414;--paper:#f6f3eb;--red:#c32b15;--line:#bcb9b3}
+body{margin:0 auto;padding:0 5vw 6rem;max-width:1460px;background:var(--paper);color:var(--ink);font:18px/1.43 "Helvetica Neue",Arial,sans-serif}
+a{color:inherit;text-underline-offset:4px}a:hover,a:focus-visible{color:var(--red)}
+header,nav,.between{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px}
+header{padding:24px 0;border-bottom:3px solid;margin-bottom:42px}
+header b{font-size:23px;letter-spacing:-1px}
+nav,.cap,.num,small{font:700 13px/1.5 Menlo,monospace;text-transform:uppercase;letter-spacing:.02em}
+nav a{text-decoration:none}nav{gap:22px}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{letter-spacing:-.05em;line-height:1}
+h1{font-size:clamp(54px,7vw,107px);margin:10px 0 18px}
+h2{font-size:clamp(38px,4.4vw,70px);margin-bottom:18px}
+h3{font-size:clamp(24px,2.1vw,36px);margin:18px 0 10px}
+p{max-width:69ch;letter-spacing:-.016em}
+.lead{font-size:clamp(19px,1.58vw,24px);max-width:65ch}
+.num,.cap{color:var(--red)}.num{display:block;margin:0 0 16px}
+section{margin-top:62px;padding-top:24px;border-top:2px solid;scroll-margin-top:1em}
+.row,.ref,.rules,.spread{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:38px 1.65vw;margin-top:27px}
+.row a,.spread a{display:block}
+.row img,.spread img{display:block;width:100%;height:auto;}
+.row a:hover img,.spread a:hover img{outline:3px solid var(--red)}
+.spread{grid-template-columns:repeat(4,1fr);gap:10px}
+figcaption{margin-top:14px}
+.note{margin-top:22px;font-size:16px;max-width:86ch}
+#feed{display:flex;gap:3px;max-width:990px;margin:26px auto 0;background:#ddd9cf}
+#feed a{flex:1;min-width:0}#feed img{width:100%;display:block;aspect-ratio:4/5;object-fit:cover}
+body:has(#narrow:checked) #feed img{aspect-ratio:3/4}
+body:has(#tile:checked) #feed{max-width:375px}
+label{cursor:pointer;display:inline-block;font-size:16px;margin:16px 16px 0 0}input{accent-color:var(--red)}
+.ref a{text-decoration:none;display:block}
+.ref h3:after{content:" ↗";font-weight:400;color:var(--red)}
+.sample{height:auto;aspect-ratio:2.1;display:grid;place-items:center;overflow:hidden;font-size:clamp(25px,3vw,46px);position:relative;line-height:.92;letter-spacing:-.04em}
+.sample i{font-family:Georgia,serif}
+.r1{background:linear-gradient(120deg,#302e28,#111);color:#fbf7e8}
+.r1 b{display:block;position:absolute;left:8%;top:24%;background:#c32b15;padding:6% 3% 3%;border-bottom:.36em solid #fbf7e8}
+.r1 em{position:absolute;right:5%;bottom:8%;text-align:right;font-size:.57em;font-style:normal;font-weight:800}
+.r2{background:#a6d8ff;grid-template-columns:.94fr 1fr}
+.r2 b{font-family:Impact,"Arial Black",sans-serif;font-size:1.55em;transform:rotate(-90deg)}
+.r2 span,.r3 span{width:100%;height:100%;background:repeating-radial-gradient(circle at 30% 43%,#151414 0 3px,transparent 4px 8px)}
+.r3{background:#e2d9c6;grid-template-columns:1fr 1fr;padding:6%}
+.r3 span{background:linear-gradient(145deg,#8f4029,#dea96f 70%,#652710);height:100%;width:73%}
+.r3 i{font-size:.77em}
+.r4{background:#232127}.r4 svg{width:100%;height:auto}
+.r5{background:#f4ef5a}.r5 b{font-weight:900;letter-spacing:-.09em;font-size:1.65em;transform:rotate(-14deg) scaleX(.85)}
+.r6{background:#151414;color:#faf6ec;padding:6%}
+.r6 div{display:flex;width:94%;justify-content:space-between;align-items:center;border-bottom:1px solid #fff8;font-size:.68em;padding:.35em 0;letter-spacing:-.02em}
+.r6 strong{color:#f4ef5a;font-family:Menlo,monospace}
+.rules{grid-template-columns:1fr 1fr;gap:24px 5%}
+.rules article{border-top:1px solid var(--line);padding-bottom:10px}
+.swatches{display:grid;grid-template-columns:repeat(6,1fr);margin:25px 0}
+.swatches span{padding:2.6rem 0 1rem;text-align:center;font:700 14px Menlo,monospace}
+footer{border-top:2px solid;margin-top:46px;padding-top:12px;font-size:16px}
+footer p{max-width:90ch;margin:12px 0}
+@media(max-width:760px){header{margin-bottom:26px}nav{gap:12px}nav a{font-size:11px}.row,.ref,.rules{grid-template-columns:1fr}.row{gap:30px}.sample{font-size:10vw}.spread{grid-template-columns:1fr 1fr}.swatches{grid-template-columns:repeat(3,1fr)}section{margin-top:42px}.swatches span{font-size:12px}}
+@media print{body{padding:0;font-size:12px}nav,label{display:none}section{break-before:page;border:0;margin:0}.row,.ref{grid-template-columns:repeat(3,1fr)}.sample{font-size:22px}h3{font-size:19px}article,figure{break-inside:avoid}*{print-color-adjust:exact}}
+</style>
+<header><b>✦ Black Magic Woman</b><nav><a href="#issue">Выпуск</a><a href="#grid">Лента</a><a href="#sources">Референсы</a><a href="#system">Правила</a></nav></header>
+<main>
+<div class="cap">Русский рок-журнал · Концепция 01</div>
+<h1>Первая сторона</h1>
+<p class="lead">Один дебют Led Zeppelin, три обложки. Я бы выбрал «Конверт» для основной серии. Даже в миниатюре видны название группы, знакомый дирижабль и обещание рассказать о пластинке через три песни.</p>
+<div class="row">
+<figure><a href="01-sleeve.png"><img alt="Кремовая обложка с дирижаблем и красной печатью 1969" src="01-sleeve.png"></a><figcaption><h3>А &nbsp; Конверт</h3><p>Крупный фрагмент обложки и красная печать с годом. Подходит для гида по альбому, когда у него есть узнаваемая деталь.</p></figcaption></figure>
+<figure><a href="02-poster.png"><img alt="Чёрная афиша с голубыми дорожками винила и жёлтым заголовком" src="02-poster.png"></a><figcaption><h3>Б &nbsp; Афиша</h3><p>Имя группы занимает всю ширину. Ритм задают буквы и канавки пластинки. Можно выпускать целую серию без фотографий.</p></figcaption></figure>
+<figure><a href="03-archive.png"><img alt="Бордовая обложка с тонким шрифтом и пластинкой в конверте" src="03-archive.png"></a><figcaption><h3>В &nbsp; Фонотека</h3><p>Бордовая бумага, курсив и целый конверт. Вариант для архивных историй и рубрики о художниках обложек.</p></figcaption></figure>
+</div>
+<section id="issue"><span class="num">01 / Выпуск целиком</span><h2>Как звучит первый альбом</h2>
+<p>После обложки — три подсказки для прослушивания. Ударные превращаются в круги, динамика в волну, а басовая партия в ступени. A1, A2 и A4 обозначают дорожки первой стороны. Номер страницы стоит внизу справа.</p>
+<div class="spread">
+<a href="01-sleeve.png"><img src="01-sleeve.png" alt="Led Zeppelin. Первый альбом в трёх песнях"></a>
+<a href="track-01.png"><img src="track-01.png" alt="Good Times Bad Times. Прислушайся к коротким очередям бас-барабана Бонэма"></a>
+<a href="track-02.png"><img src="track-02.png" alt="Babe I’m Gonna Leave You. Гитарный рисунок сохраняется при вступлении группы"></a>
+<a href="track-03.png"><img src="track-03.png" alt="Dazed and Confused. Бас спускается по ступенькам, пока голос тянется вверх"></a>
+</div>
+<p class="note">Нажми на страницу, чтобы открыть PNG в полном размере. Все восемь макетов в подборке — 1080 × 1350 пикселей.</p>
+</section>
+<section id="grid"><span class="num">02 / Проверка серии</span><h2>Три рубрики рядом</h2>
+<p>Гид, спор и хронология. Знак пластинки, шапка, поля и нижняя линейка остаются на месте. В маленькой сетке проверяем, видно ли тему каждой публикации. Подробности читают в открытом посте.</p>
+<label><input id="tile" type="checkbox"> Сетка шириной 375 пикселей</label><label><input id="narrow" type="checkbox" checked> Проверить обрезку до 3:4</label>
+<div id="feed"><a href="01-sleeve.png"><img alt="Гид по дебюту Led Zeppelin" src="01-sleeve.png"></a><a href="sabbath.png"><img alt="Black Sabbath. Оззи или Дио? Paranoid и Heaven and Hell" src="sabbath.png"></a><a href="dio.png"><img alt="Путь Дио. Rainbow в 1975 году, Black Sabbath в 1979, Dio в 1982" src="dio.png"></a></div>
+</section>
+<section id="sources"><span class="num">03 / Визуальная библиотека</span><h2>Шесть референсов</h2>
+<p>Ниже — наши схемы композиции. Каждая ведёт к оригинальной публикации или проекту, где можно рассмотреть сам приём. Для перехода по ссылкам нужен интернет.</p>
+<div class="ref">
+<a href="https://www.instagram.com/byreprised/p/Dg_Kz36iTVA/"><div aria-hidden="true" class="sample r1"><b>Журнал</b><em>ИСТОРИЯ<br>ПЕСНИ</em></div><h3>Reprised</h3><p>В выпуске о My Chemical Romance красная плашка остаётся узнаваемой на сложном фото. У нас эту задачу решает постоянная шапка со знаком пластинки.</p></a>
+<a href="https://www.bluenote.com/apple-music-launches-new-feature-blue-note-the-1500-series/"><div aria-hidden="true" class="sample r2"><b>РИТМ</b><span></span></div><h3>Blue Note · 1500</h3><p>Рид Майлз строил обложки на контрасте кеглей и короткой палитре. Внутри выпуска одну композицию собираем из названия песни и одного рисунка.</p></a>
+<a href="https://magculture.com/blogs/journal/record-culture-7"><div aria-hidden="true" class="sample r3"><span></span><i>Коллекция<br>№ 07</i></div><h3>Record Culture № 7</h3><p>Обрати внимание на поля в разворотах и спокойный монохромный набор. В «Фонотеке» вокруг обложки оставляем воздух, чтобы разглядывать сам конверт.</p></a>
+<a href="https://www.wearedorothy.com/collections/blueprints/products/rock-and-roll-love-blueprint-a-history-of-rock-music-special-edition"><div aria-hidden="true" class="sample r4"><svg viewBox="0 0 320 152" fill="none" stroke="#f8cb74" stroke-width="2"><path d="M25 74H100V30H204V68H284M100 74V119H244V90H285M144 30V74H183V119M227 68V90H285"/><g fill="#f8cb74"><circle cx="25" cy="74" r="6"/><circle cx="100" cy="74" r="6"/><circle cx="144" cy="30" r="6"/><circle cx="183" cy="119" r="6"/><circle cx="284" cy="68" r="6"/><circle cx="285" cy="90" r="6"/></g></svg></div><h3>Dorothy · Rock and Roll</h3><p>История рока выстроена как электрическая схема. Для телефона выделяем один путь из сети связей. В выпуске о Дио его можно проследить сверху вниз.</p></a>
+<a href="https://www.itsnicethat.com/articles/dima-shiryaev-posters-240316"><div aria-hidden="true" class="sample r5"><b>ГРОМЧЕ</b></div><h3>Дима Ширяев</h3><p>В концертных афишах буквы управляют направлением взгляда. Для «Афиши» раскладываем название группы по строкам и проверяем ритм кириллицы рядом с латиницей.</p></a>
+<a href="https://www.pentagram.com/work/billboard"><div aria-hidden="true" class="sample r6"><div><strong>01</strong>Альбомы</div><div><strong>02</strong>Песни</div><div><strong>03</strong>Группы</div></div><h3>Billboard · Pentagram</h3><p>Посмотри развороты Hot 100. Цифры занимают предсказуемые места, а изменения отмечены акцентом. В наших схемах выравниваем годы и держим имена в отдельной колонке.</p></a>
+</div>
+</section>
+<section id="system"><span class="num">04 / Редакционные правила</span><h2>Как собирать серию</h2>
+<p>Бумага и чёрная краска — основа. На каждый сюжет выбираем один акцент. Второй цвет нужен, если он разделяет два слоя рисунка, как дорожки и этикетка винила.</p>
+<div class="swatches"><span style="background:#fbf7e8">#FBF7E8</span><span style="background:#151414;color:#fbf7e8">#151414</span><span style="background:#d33119;color:#fbf7e8">#D33119</span><span style="background:#a6d8ff">#A6D8FF</span><span style="background:#f4ef5a">#F4EF5A</span><span style="background:#d0befa">#D0BEFA</span></div>
+<div class="rules">
+<article><h3>Первый взгляд</h3><p>Обложка отвечает на два вопроса. О ком выпуск? Что я из него узнаю? На ней одно имя, один образ и короткий заголовок. Номер выпуска и год остаются второстепенными.</p></article>
+<article><h3>Мобильный размер</h3><p>Рабочий формат 4:5, боковые поля 64 пикселя. При центральной обрезке до 3:4 теряем около 34 пикселей с каждого края. Смотрим макет при ширине 360 пикселей и отдельно проверяем три колонки.</p></article>
+<article><h3>Кириллица</h3><p>Helvetica Neue Condensed Black для крупных названий, Helvetica Neue для коротких абзацев, Menlo для индексов. Основной текст 49–51 пиксель, при ширине 360 это около 16–17. Проверяем буквы Ё, Й, Д и переносы вручную.</p></article>
+<article><h3>Контраст</h3><p>Ориентир для текста на однотонном фоне — <a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum">4,5:1 по WCAG</a>. Чёрный и кремовый дают 17,1:1, красный и кремовый — 4,63:1. Для длинного текста используем первую пару. Поверх пёстрого фото ставим сплошную подложку.</p></article>
+<article><h3>Карты и рейтинги</h3><p>Один вопрос на страницу. Подписываем числа рядом с объектами. Дублируем цвет текстом или формой. Для голосований указываем период, число участников и метод подсчёта. Редакционный выбор явно подписываем. <a href="https://designsystem.digital.gov/components/data-visualizations/">Рекомендации USWDS</a>.</p></article>
+<article><h3>Перед выпуском</h3><p>Проверяем порядок слайдов, названия треков, контраст и права на иллюстрации. Пишем описание изображения для каждой карточки. В подпись выносим главный вывод и данные, которые трудно прочесть на маленьком экране.</p></article>
+</div>
+</section>
+</main>
+<footer><p><b>Источники для макетов.</b> <a href="https://discography.ledzeppelin.com/lz1">Трек-лист Led Zeppelin</a>, <a href="https://blacksabbath.com/pages/history">история Black Sabbath</a> и <a href="https://ronniejamesdio.com/bio/">биография Ронни Джеймса Дио</a>. Подсказки для прослушивания — авторские наблюдения.</p>
+<p>Концепты для обсуждения. Три конверта взяты из папки проекта <code>content/covers/</code>. Права на их публикацию отдельно не проверялись. Все макеты с геометрической графикой можно использовать без этих файлов.</p></footer>
+</html>

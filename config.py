@@ -67,6 +67,7 @@ if _community_topic and COMMUNITY_CHAT_THREAD_ID is None:
     COMMUNITY_CHAT_ID = None
 YANDEX_PLAYLIST_URL = os.getenv("YANDEX_PLAYLIST_URL", "").strip()
 ADMIN_IDS = _parse_admin_ids(os.getenv("ADMIN_IDS", ""))
+ANTICHEAT_MIN_QUESTIONS = 6
 RESET_FACTS_WHEN_DONE = _parse_bool(os.getenv("RESET_FACTS_WHEN_DONE"), False)
 
 # Картинка-баннер для главного меню: путь к файлу или URL. Если пусто — бот сам

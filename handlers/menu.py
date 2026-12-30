@@ -117,6 +117,7 @@ async def show_main_menu(event: Message | CallbackQuery, greeting: bool = False)
         f"{config.WEBAPP_URL}/tournament/" if config.WEBAPP_URL else None,
         f"{config.WEBAPP_URL}/duel/" if config.WEBAPP_URL else None,
         battle_url=battle.menu_url(event.from_user.id),
+        detective_url=f"{config.WEBAPP_URL}/rock-detective/" if config.WEBAPP_URL else None,
     )
     banner = _banner_source()
 

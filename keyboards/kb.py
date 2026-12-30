@@ -16,10 +16,8 @@
   duel:a:<id> / duel:d:<id> — принять или отклонить личный вызов
   duel:o:<id> — подтвердить открытый вызов в личке
 
-«Найди группу» и «Турнир групп» — не callback, а кнопки web_app (Telegram
-Mini App), ссылки на config.WEBAPP_URL + /rockle/ или /tournament/;
-открываются вне диспетчера aiogram (см. server.py, tournament.py). «Турнир
-групп» живёт в главном меню (main_menu_kb), «Найди группу» — в меню тестов.
+Кнопки web_app открывают мини-игры вне диспетчера aiogram (см. server.py).
+«Рок-детектив» и «Турнир групп» находятся в главном меню, «Найди группу» — в тестах.
 """
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 from aiogram.utils.keyboard import InlineKeyboardBuilder
@@ -52,10 +50,8 @@ def gate_kb(channel_url: str, *, return_url: str | None = None) -> InlineKeyboar
 
 
 def main_menu_kb(tournament_url: str | None = None, duel_url: str | None = None,
-                 *, battle_url: str | None = None) -> InlineKeyboardMarkup:
-    """tournament_url — ссылка на мини-игру «Турнир групп» (config.WEBAPP_URL).
-    Пусто — кнопка не показывается, как и у мини-игр в tests_menu_kb().
-    """
+                 *, battle_url: str | None = None, detective_url: str | None = None) -> InlineKeyboardMarkup:
+    """Показываем только те мини-игры, для которых переданы ссылки."""
     rows = [[InlineKeyboardButton(text="🎵 Плейлист дня", callback_data="menu_playlist")]]
     if battle_url:
         rows.append([InlineKeyboardButton(text="🎸 БИТВА SIX SEVEN", web_app=WebAppInfo(url=battle_url))])
@@ -63,10 +59,12 @@ def main_menu_kb(tournament_url: str | None = None, duel_url: str | None = None,
         rows.append([InlineKeyboardButton(text="🏆 Турнир групп", web_app=WebAppInfo(url=tournament_url))])
     if duel_url:
         rows.append([InlineKeyboardButton(text="⚔️ Рок-дуэль", web_app=WebAppInfo(url=duel_url))])
+    if detective_url:
+        rows.append([InlineKeyboardButton(text="🔎 Угадай группу · Рок-детектив", web_app=WebAppInfo(url=detective_url))])
     rows += [
         [InlineKeyboardButton(text="🎲 Рандомный факт", callback_data="menu_fact")],
         [InlineKeyboardButton(text="🧠 Тесты", callback_data="menu_tests")],
-        [InlineKeyboardButton(text="📅 Мероприятия", callback_data="menu_events")],
+        # [InlineKeyboardButton(text="📅 Мероприятия", callback_data="menu_events")],
         [InlineKeyboardButton(text="💬 Общение", callback_data="menu_chat")],
     ]
     return InlineKeyboardMarkup(inline_keyboard=rows)

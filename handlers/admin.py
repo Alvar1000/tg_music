@@ -132,12 +132,13 @@ async def cmd_anticheat(message: Message, command: CommandObject) -> None:
         await message.answer("Укажи период от 1 до 90 дней, например <code>/anticheat 30</code>.")
         return
     days = int(raw)
-    players = await db.get_duel_absence_summary(days)
+    minimum = config.ANTICHEAT_MIN_QUESTIONS
+    players = [p for p in await db.get_duel_absence_summary(days) if p["questions"] >= minimum]
     header = f"<b>Сворачивания в рок-дуэлях · {days} дн. (UTC)</b>"
     if not players:
-        await message.answer(header + "\n\nЗа этот период сворачиваний во время вопросов не зафиксировано.")
+        await message.answer(header + f"\n\nЗа этот период ни у кого нет {minimum} или более вопросов со сворачиванием.")
         return
-    text = header + "\nУчитываются открытые вопросы в матчах с соперником. Причина сворачивания неизвестна."
+    text = header + f"\nВ сводке игроки с {minimum} и более вопросами со сворачиванием. Причина сворачивания неизвестна."
     for player in players:
         last = player["latest"]
         detail = "возврат не зафиксирован"
