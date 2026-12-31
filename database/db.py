@@ -569,6 +569,7 @@ async def get_stats() -> dict:
         "playlist_today": playlist_today,
         "rockle_today": rockle_today,
         "duel": await _duel_totals(1),
+        "detective": await get_detective_stats(1),
         "rockle_opens_today": rockle_opens_today,
     }
 
@@ -632,6 +633,7 @@ async def get_month_stats(days: int = 30) -> dict:
         "rockle_opens_month": rockle_opens_month,
         "rockle_completed_month": rockle_completed_month,
         "duel": await _duel_totals(days),
+        "detective": await get_detective_stats(days),
     }
 
 
@@ -747,14 +749,46 @@ async def save_detective_turn(
     return await detective_round(user_id, play_date)
 
 
+# Как в рейтинге, по истечении времени партия считается сыгранной даже без
+# повторного входа игрока. В базе у такой партии points остаётся NULL.
+_DETECTIVE_FINISHED = "(r.points IS NOT NULL OR r.deadline <= ?)"
+
+
+async def get_detective_stats(days: int) -> dict:
+    """Статистика партий дня за период, включая сегодня по UTC."""
+    now = datetime.now(timezone.utc)
+    since = (now.date() - timedelta(days=days - 1)).isoformat()
+    until = now.date().isoformat()
+    # С уликой даже победа может принести 0 очков. Правильный ответ всегда последний.
+    async with _db.execute(
+        f"""
+        SELECT COUNT(DISTINCT r.user_id) AS players,
+               COUNT(*) AS games,
+               COUNT(CASE WHEN json_extract(r.guesses, '$[#-1]') = d.target THEN 1 END) AS wins,
+               COUNT(*) - COUNT(r.points) AS timeouts,
+               COUNT(r.clue) AS clues,
+               ROUND(AVG(COALESCE(r.points, 0)), 2) AS avg_points,
+               ROUND(AVG(json_array_length(r.guesses)), 2) AS avg_attempts,
+               (SELECT COUNT(*) FROM feature_usage
+                WHERE feature = 'detective_open' AND DATE(used_at) BETWEEN ? AND ?) AS opens
+        FROM detective_rounds r JOIN detective_draws d ON d.play_date = r.play_date
+        WHERE r.play_date BETWEEN ? AND ? AND {_DETECTIVE_FINISHED}
+        """,
+        (since, until, since, until, int(now.timestamp() * 1000)),
+    ) as cur:
+        stats = dict(await cur.fetchone())
+    stats["win_pct"] = round(100 * stats["wins"] / stats["games"], 1) if stats["games"] else None
+    return stats
+
+
 async def detective_standings(user_id: int, since: str, until: str, now: int, minimum: int) -> list[dict]:
     async with _db.execute(
-        """
+        f"""
         WITH totals AS (
             SELECT r.user_id, u.username, COUNT(*) AS games,
                    AVG(COALESCE(r.points, 0)) AS average
             FROM detective_rounds r LEFT JOIN users u ON u.user_id = r.user_id
-            WHERE r.play_date BETWEEN ? AND ? AND (r.points IS NOT NULL OR r.deadline <= ?)
+            WHERE r.play_date BETWEEN ? AND ? AND {_DETECTIVE_FINISHED}
             GROUP BY r.user_id
         ), standings AS (
             SELECT *, RANK() OVER (ORDER BY average DESC, games DESC) AS place
@@ -1137,6 +1171,12 @@ def _daily_metric_query(metric: str) -> tuple[str, tuple]:
             "SELECT play_date AS day, COUNT(*) AS n FROM rockle_results "
             "WHERE play_date BETWEEN ? AND ? GROUP BY day",
             (),
+        )
+    if metric == "detective_completed":
+        return (
+            "SELECT r.play_date AS day, COUNT(*) AS n FROM detective_rounds r "
+            f"WHERE {_DETECTIVE_FINISHED} AND r.play_date BETWEEN ? AND ? GROUP BY r.play_date",
+            (time.time_ns() // 1_000_000,),
         )
     if metric == "duel_finished":
         return (

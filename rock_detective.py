@@ -155,6 +155,8 @@ async def game(request):
         })
     if needs_catalog or outcome or body.get("date") != play_date:
         data["leaderboard"] = await leaderboard(user_id, day, timestamp)
+    if needs_catalog and request.query.get("opened") == "1":
+        await db.log_feature(user_id, "detective_open")
     return reply(**data)
 
 

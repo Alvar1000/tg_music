@@ -64,6 +64,23 @@ def _duel_summary(totals: dict) -> str:
     )
 
 
+def _detective_summary(stats: dict) -> str:
+    def number(value, suffix=""):
+        return "—" if value is None else str(value).replace(".", ",") + suffix
+
+    return (
+        "\n🔎 <b>Рок-детектив</b>\n"
+        f"Открытий: <b>{stats['opens']}</b>\n"
+        f"Уникальных игроков: <b>{stats['players']}</b>\n"
+        f"Завершённых партий: <b>{stats['games']}</b>\n"
+        f"Побед: <b>{stats['wins']}</b> · Доля побед: <b>{number(stats['win_pct'], '%')}</b>\n"
+        f"Средний балл: <b>{number(stats['avg_points'])}</b>\n"
+        f"Попыток за партию в среднем: <b>{number(stats['avg_attempts'])}</b>\n"
+        f"Партий с подсказкой: <b>{stats['clues']}</b>\n"
+        f"Проигрышей по таймеру: <b>{stats['timeouts']}</b>\n"
+    )
+
+
 @router.message(Command("stats"))
 async def cmd_stats(message: Message) -> None:
     if message.from_user.id not in config.ADMIN_IDS:
@@ -83,6 +100,7 @@ async def cmd_stats(message: Message) -> None:
     )
 
     text += _duel_summary(stats["duel"])
+    text += _detective_summary(stats["detective"])
     tests_today = stats["tests_today"]
     if tests_today:
         text += "\n🧩 <b>Тесты сегодня</b> (завершённых прохождений):\n"
@@ -178,6 +196,7 @@ async def cmd_month(message: Message) -> None:
     )
 
     text += _duel_summary(stats["duel"])
+    text += _detective_summary(stats["detective"])
     tests_month = stats["tests_month"]
     if tests_month:
         text += "\n🧩 <b>Тесты за период</b> (завершённых прохождений):\n"

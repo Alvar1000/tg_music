@@ -95,6 +95,13 @@ async def kpi(request: web.Request) -> web.Response:
     return web.json_response(await db.get_kpi_summary(days))
 
 
+async def detective_stats(request: web.Request) -> web.Response:
+    if not check_dashboard_auth(request):
+        return _unauthorized()
+    days = _clamp(request.query.get("days"), 30, 1, 365)
+    return web.json_response(await db.get_detective_stats(days))
+
+
 async def series(request: web.Request) -> web.Response:
     if not check_dashboard_auth(request):
         return _unauthorized()
@@ -301,6 +308,7 @@ def register_routes(app: web.Application) -> None:
     app.router.add_get("/dashboard", dashboard_page)
     app.router.add_post("/api/dashboard/login", login)
     app.router.add_get("/api/dashboard/kpi", kpi)
+    app.router.add_get("/api/dashboard/rock-detective", detective_stats)
     app.router.add_get("/api/dashboard/series", series)
     app.router.add_get("/api/dashboard/subscribers", subscribers)
     app.router.add_get("/api/dashboard/subscription-flow", subscription_flow)

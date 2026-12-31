@@ -424,14 +424,15 @@
     byId('rating-rows').replaceChildren(...rows);
   }
 
-  async function loadGame(move) {
+  async function loadGame(move, opened = false) {
     if (busy) return;
     busy = true;
     status.textContent = '';
     suggestions.replaceChildren();
     updateControls();
     try {
-      const response = await fetch('/api/rock-detective/game', {
+      // Обновление по таймеру и возврат из тренировки не считаем новым открытием.
+      const response = await fetch('/api/rock-detective/game' + (opened ? '?opened=1' : ''), {
         method: move ? 'POST' : 'GET',
         headers: {'X-Telegram-Init-Data': telegram.initData, 'Content-Type': 'application/json'},
         body: move ? JSON.stringify({date: state.date, revision: state.revision, ...move}) : undefined,
@@ -533,7 +534,7 @@
   byId('retry').addEventListener('click', () => loadGame());
   if (telegram?.initData) {
     telegram.ready();
-    loadGame();
+    loadGame(null, true);
   } else {
     byId('mode').textContent = 'В главном меню бота в Telegram нажми «🔎 Угадай группу · Рок-детектив».';
   }

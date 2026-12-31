@@ -111,6 +111,7 @@
 
   .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 18px; }
   .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-bottom: 18px; }
+  .detective-stats { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 32px; }
   .chart-panel { margin-bottom: 18px; }
   .chart-wrap { position: relative; height: 290px; }
   .note { font-size: 12px; color: var(--text-3); margin: 10px 0 0; }
@@ -167,6 +168,8 @@
   #reviewPanel small { color: var(--text-2); }
 
   @media (max-width: 980px) {
+    .detective-stats { grid-template-columns: 1fr; }
+    .detective-stats .rows + .rows { border-top: 1px solid var(--line); }
     .tiles { grid-template-columns: repeat(2, 1fr); }
     .grid-3 { grid-template-columns: 1fr 1fr; }
     .grid-3 > :last-child { grid-column: 1 / -1; }
@@ -275,6 +278,12 @@
       </div>
       <div class="rows" id="lbRows"></div>
     </div>
+  </section>
+
+  <section class="panel glass chart-panel">
+    <div class="panel-head"><h2 class="panel-title">Рок-детектив</h2><span class="chip" id="detectiveChip">—</span></div>
+    <div class="detective-stats" id="detectiveStats"></div>
+    <p class="note">Статистика по завершённым партиям дня. Если время вышло, за партию начисляется 0 баллов.</p>
   </section>
 
   <section class="panel glass chart-panel" id="reviewPanel">
@@ -642,8 +651,14 @@
     },
     games: {
       title: "Игры по дням",
-      note: "«Найди группу» — пройденные пазлы, турнир и квалификация — засчитанные забеги. В «Рок-дуэли» каждый завершённый матч двух соперников считается один раз.",
-      load: function () { return loadSets([["rockle_completed", "«Найди группу»"], ["quiz:tournament", "Турнир"], ["quiz:quals_80s", "Квалификация 80-х"], ["duel_finished", "Рок-дуэль"]]); }
+      note: "«Найди группу» — пройденные пазлы, турнир и квалификация — засчитанные забеги. В «Рок-дуэли» каждый матч учитывается один раз, в «Рок-детективе» считаются завершённые партии дня.",
+      load: function () {
+        return loadSets([
+          ["rockle_completed", "«Найди группу»"], ["quiz:tournament", "Турнир"],
+          ["quiz:quals_80s", "Квалификация 80-х"], ["duel_finished", "Рок-дуэль"],
+          ["detective_completed", "Рок-детектив"]
+        ]);
+      }
     }
   };
 
@@ -657,7 +672,9 @@
 
   async function loadMainChart() {
     var cfg = CHART_METRICS[state.metric];
+    var days = state.days;
     var data = await cfg.load();
+    if (days !== state.days || cfg !== CHART_METRICS[state.metric]) return;
     document.getElementById("chartTitle").textContent = cfg.title;
     var note = document.getElementById("chartNote");
     note.textContent = cfg.note;
@@ -667,7 +684,11 @@
 
   function renderChart(data) {
     var labels = data.days.map(function (d) { var p = d.split("-"); return p[2] + "." + p[1]; });
-    var palette = [["#ffffff", "rgba(255,255,255,0.28)"], ["#ffc9a8", "rgba(255,201,168,0)"], ["#d6d2ff", "rgba(214,210,255,0)"], ["#dff26b", "rgba(223,242,107,0)"]];
+    var palette = [
+      ["#ffffff", "rgba(255,255,255,0.28)"], ["#ffc9a8", "rgba(255,201,168,0)"],
+      ["#d6d2ff", "rgba(214,210,255,0)"], ["#dff26b", "rgba(223,242,107,0)"],
+      ["#76f4ed", "rgba(118,244,237,0)"]
+    ];
     var many = data.sets.length > 1;
     var tick = "rgba(255,255,255,0.62)";
     if (chart) chart.destroy();
@@ -876,11 +897,35 @@
       count("Открытий", opens) + count("Завершённых дуэлей", matches) + count("Начатых тренировок", practices);
   }
 
+  async function loadDetective() {
+    const days = state.days;
+    const stats = await apiFetch("/api/dashboard/rock-detective?days=" + days);
+    if (days !== state.days) return;
+    function metric(label, value, suffix = "") {
+      const text = value === null ? "—" : value.toLocaleString("ru-RU") + suffix;
+      return row(label, '<span class="val">' + text + '</span>');
+    }
+    document.getElementById("detectiveStats").innerHTML =
+      '<div class="rows">' +
+        metric("Открытий", stats.opens) +
+        metric("Уникальных игроков", stats.players) +
+        metric("Завершённых партий", stats.games) +
+      '</div><div class="rows">' +
+        metric("Побед", stats.wins) +
+        metric("Доля побед", stats.win_pct, "%") +
+        metric("Проигрышей по таймеру", stats.timeouts) +
+      '</div><div class="rows">' +
+        metric("Средний балл", stats.avg_points) +
+        metric("Среднее число попыток", stats.avg_attempts) +
+        metric("Партий с подсказкой", stats.clues) +
+      '</div>';
+  }
+
   async function loadAll() {
     document.querySelectorAll("#rangeSeg button").forEach(function (b) {
       b.classList.toggle("active", parseInt(b.dataset.days, 10) === state.days);
     });
-    ["flowChip", "actChip", "tourChip", "duelChip"].forEach(function (id) {
+    ["flowChip", "actChip", "tourChip", "duelChip", "detectiveChip"].forEach(function (id) {
       document.getElementById(id).textContent = "за " + state.days + " дн.";
     });
     try {
@@ -888,7 +933,7 @@
       var flowP = apiFetch("/api/dashboard/subscription-flow?days=" + state.days);
       var featP = Promise.all([series("feature:playlist"), series("feature:rockle_open"), series("quiz_total")]);
       var tourP = loadTournament();
-      var duelP = Promise.all([loadDuel(), loadReview()]);
+      var gamesP = Promise.all([loadDuel(), loadReview(), loadDetective()]);
       var chartP = loadMainChart();
       var relP = loadReleases();
 
@@ -900,7 +945,7 @@
       var feats = await featP;
       renderFeatures(feats[0], feats[1], feats[2], await tourP);
 
-      await duelP;
+      await gamesP;
       await chartP;
       await relP;
       await loadLeaderboard();
