@@ -9,7 +9,7 @@ import webapp_auth
 from database import db
 
 ATTEMPTS = 8
-DURATION = 150
+DURATION = 300
 CLUE_COST = 2
 RATING_DAYS = 30
 MIN_GAMES = 5
